@@ -180,12 +180,15 @@ def run_job(args):
 
 
 papers, candidates, reviews, generations = records()
-page = st.sidebar.radio('工作区', ['数据概览', 'AI 图入口 · 2023 年及以前', 'AI 图检测 Benchmark'])
+page = st.sidebar.radio('工作区', ['数据概览', 'AI 图入口 · 2023 年及以前', 'AI 图检测 Benchmark', '增强方法实验对比'])
 st.sidebar.caption('仅处理 2023 年及以前的论文；原图用于 AI 生成参考，不自动认定为人工绘制。')
 if st.sidebar.button('刷新数据', use_container_width=True):
     st.rerun()
 
-if page == 'AI 图检测 Benchmark':
+if page == '增强方法实验对比':
+    from detection.enhancement_comparison_ui import render as render_comparison
+    render_comparison()
+elif page == 'AI 图检测 Benchmark':
     from detection.ui import render as render_detection
     render_detection()
 elif page == '数据概览':
