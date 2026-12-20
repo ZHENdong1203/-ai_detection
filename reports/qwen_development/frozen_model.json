@@ -1,0 +1,1094 @@
+{
+  "version": "v7_quantitative_fusion_v1",
+  "schema": "native_flat_fill_v2",
+  "baseline": {
+    "provider": "qwen",
+    "model": "qwen3-vl-plus",
+    "input_mode": "image_only",
+    "prompt_version": "direct_vlm_v1",
+    "prompt_hash": "7b87794f18f3c15f08e18b3d21ba6f77c1dc813727f8d8f6e5782c035c804f1e"
+  },
+  "protocol": {
+    "algorithm": "logistic_regression",
+    "C": 1.0,
+    "class_weight": "balanced",
+    "imputer": "median",
+    "scaler": "standard",
+    "threshold": 0.5,
+    "seed": 42,
+    "folds": 5
+  },
+  "training_bundle_sha256": "85ba61429139bd3acd3c2d8ad1723d22d38df6faff8219cfb69e3e34eea5aab0",
+  "training_sample_set_id": "set_2535d5acf5bef31d472f2daa172b75f195ba82230af233c95cc1b6510a531642",
+  "hash_verification": "recorded_hashes_only",
+  "training_sources": [
+    {
+      "image_id": "ai_01cb55e569b5c8baf5bb",
+      "image_sha256": "fa6f4c48f8bcbe0958ab43f01594f744aca6353092ab2d4f8e2e64d1391664ec",
+      "paper_id": "2eae24f5f562c29c",
+      "candidate_id": "2eae24f5f562c29c_f4_p5"
+    },
+    {
+      "image_id": "ai_04b4dd8cbdb30e17c627",
+      "image_sha256": "2bdf33fa1aed2d46b0d2c6f79fb8b6c291312901bdae4dfab748df3619623f22",
+      "paper_id": "6f5247b77325dce6",
+      "candidate_id": "6f5247b77325dce6_f6_p22"
+    },
+    {
+      "image_id": "ai_0546a6e25ebf9b2c2c18",
+      "image_sha256": "283e6caeec022de8979d2ebcde0e2f1a21d54b4c6b7c2ae69eef37ffe3247891",
+      "paper_id": "49be179eb4c28911",
+      "candidate_id": "49be179eb4c28911_f1_p2"
+    },
+    {
+      "image_id": "ai_06ed41a5bd6e45641819",
+      "image_sha256": "2d534f2531baddcbba312277cac58312cca1ed1184aeaae39f8f17f66e8d51b6",
+      "paper_id": "f3e2b4076557795e",
+      "candidate_id": "f3e2b4076557795e_f4_p4"
+    },
+    {
+      "image_id": "ai_07e8f509c718a2233e71",
+      "image_sha256": "98bbd1320d4dde8f01f5c7c74220c10972a08ef38a872b2a6fc4f756f61ef03b",
+      "paper_id": "f3e2b4076557795e",
+      "candidate_id": "f3e2b4076557795e_f4_p4"
+    },
+    {
+      "image_id": "ai_09f6a3b434be16dcba95",
+      "image_sha256": "cf74fb81f5ee157b340ad171375f8d5f5473e2bf4d4d0e11154885ca55637061",
+      "paper_id": "cb0b94b6718db062",
+      "candidate_id": "cb0b94b6718db062_f2_p4"
+    },
+    {
+      "image_id": "ai_0d143fb016aa24d80693",
+      "image_sha256": "5c8f0f68975028e2f2cf7446dee9485391e17cfbd8e5b5ab03610a6a19d6bfed",
+      "paper_id": "2e95a5d317eece52",
+      "candidate_id": "2e95a5d317eece52_f1_p4"
+    },
+    {
+      "image_id": "ai_0f6f4efa0091e0db94f4",
+      "image_sha256": "ef601908d950dd04f5ee75c9b07c4fecabeb2d4f7935445fc1b2f0d94aa35727",
+      "paper_id": "059a8dcde8eb2361",
+      "candidate_id": "059a8dcde8eb2361_f2_p3"
+    },
+    {
+      "image_id": "ai_14d116c59e0c04066cfe",
+      "image_sha256": "dcc46357df6570ef93b2a1693bbc5f4bfbba7f97e91a7630ddb292ffef7bf5fe",
+      "paper_id": "7555bf33d0dbf8d6",
+      "candidate_id": "7555bf33d0dbf8d6_f1_p4"
+    },
+    {
+      "image_id": "ai_15bef8acceab4b2ed7a4",
+      "image_sha256": "4d35caf9b89b484ae03bc5a9d986ffb2c0a0454bd3541b0f78b0a945baa1b3fc",
+      "paper_id": "7d716698d736a88a",
+      "candidate_id": "7d716698d736a88a_f3_p5"
+    },
+    {
+      "image_id": "ai_15d766b43f443f8111f3",
+      "image_sha256": "72bd121af1f7a90b8b1e2b2e40eceefbad3d193e2f24b25261e3459da6c55bc2",
+      "paper_id": "592dc363633a7981",
+      "candidate_id": "592dc363633a7981_f3_p3"
+    },
+    {
+      "image_id": "ai_19327ee4ee57b281cf05",
+      "image_sha256": "eea0519c75a2e10b6bcf669f690c95f3578b9f2b30a059495f1f7e0d43f0aa88",
+      "paper_id": "a48898635d4648e5",
+      "candidate_id": "a48898635d4648e5_f2_p3"
+    },
+    {
+      "image_id": "ai_19b06a8af5bcc17d2280",
+      "image_sha256": "883d42f381b455069ce2853d945b5eb7f5896f1760cc2a31dc35838bce879a9a",
+      "paper_id": "f6a7d52077425ffb",
+      "candidate_id": "f6a7d52077425ffb_f2_p3"
+    },
+    {
+      "image_id": "ai_1c850f4600a9d8f70a56",
+      "image_sha256": "9f14907ecd31c5b8f83fc3a05ce019fb0f8b5dfb9bdc7fb4103e92c15ffe982e",
+      "paper_id": "bc80b538617fe846",
+      "candidate_id": "bc80b538617fe846_f2_p3"
+    },
+    {
+      "image_id": "ai_1ecdf36c17a4f0355ffb",
+      "image_sha256": "7d7a024993460cb46ab17cf31e8f81d3b535751aabe9f81d083b971d81bba715",
+      "paper_id": "63fe22a94842d6fe",
+      "candidate_id": "63fe22a94842d6fe_f1_p4"
+    },
+    {
+      "image_id": "ai_1f59693f002e74ec2a40",
+      "image_sha256": "5a02425da01516d4163a5ae9bf91f1cd49cccec2bef71befa3d9a852297ab292",
+      "paper_id": "0a342bae0196fab5",
+      "candidate_id": "0a342bae0196fab5_f2_p5"
+    },
+    {
+      "image_id": "ai_281f526a114686492b3f",
+      "image_sha256": "1519d9335fe51f23cda74524b7e933653333edef48ec4a9f6945ef52bcb79493",
+      "paper_id": "fafceaaf119c38c4",
+      "candidate_id": "fafceaaf119c38c4_f2_p4"
+    },
+    {
+      "image_id": "ai_2e6a3e32b44ce14e7768",
+      "image_sha256": "56ecec72f89b5b9500c97ac4b944d75a52a4197a82f14b463ffa4cc7b503f334",
+      "paper_id": "d6cffa181e63c660",
+      "candidate_id": "d6cffa181e63c660_f1_p3"
+    },
+    {
+      "image_id": "ai_30a464082432b66a8e0b",
+      "image_sha256": "d2fa452bf7c190fb8e8ffa799fa9f09d6304f8110a09bbc1ece5c8c3adabca9a",
+      "paper_id": "be1cd1147b2d6f99",
+      "candidate_id": "be1cd1147b2d6f99_f1_p2"
+    },
+    {
+      "image_id": "ai_3161d95ac5aa45b00173",
+      "image_sha256": "d68c478b9c73524de753dc80f1a61279866aaeaca34f916f06c426dff2eddebd",
+      "paper_id": "18200911ff93cd48",
+      "candidate_id": "18200911ff93cd48_f2_p5"
+    },
+    {
+      "image_id": "ai_31a984fef399b84f5d52",
+      "image_sha256": "511d1764a03465a9d43ec354f8449ebdf7ffc1663e7798e5b91c0fd5824824ff",
+      "paper_id": "bbc0e5b9bf5036e0",
+      "candidate_id": "bbc0e5b9bf5036e0_f1_p3"
+    },
+    {
+      "image_id": "ai_33cc9f9abeb4c23d5985",
+      "image_sha256": "afd5c843d658e5148dffc5beca4713486c5988d8666b84c89f1065a09bb80c9b",
+      "paper_id": "0a342bae0196fab5",
+      "candidate_id": "0a342bae0196fab5_f2_p5"
+    },
+    {
+      "image_id": "ai_349b6a36fcce87acebc7",
+      "image_sha256": "c2a2585bc922a1d59698390e5fd90a54436fd8eb56bca519b84b79eee0be25a6",
+      "paper_id": "1b5cf711a033b5d4",
+      "candidate_id": "1b5cf711a033b5d4_f2_p4"
+    },
+    {
+      "image_id": "ai_34cb25dcdf4c6a2af7c3",
+      "image_sha256": "cb6d459ec16b7dc6447643ee75d309198eb761dce38e0f8637d1349bbe9a0002",
+      "paper_id": "2d89acb7229f37ca",
+      "candidate_id": "2d89acb7229f37ca_f2_p3"
+    },
+    {
+      "image_id": "ai_37be9e9c8f0a64c68d4a",
+      "image_sha256": "1f7dde997e91fcf5d9f5bfbcf6e6eab7e8cb8c7299bd21fe02dd484f331f1fab",
+      "paper_id": "560c0ac091c1ae8b",
+      "candidate_id": "560c0ac091c1ae8b_f1_p4"
+    },
+    {
+      "image_id": "ai_42039f36b39316088a00",
+      "image_sha256": "45d0a29bafa2694962bbc41f03aa47c70a41570fadf6d9d143ed01d4d6bcb4d7",
+      "paper_id": "f3e2b4076557795e",
+      "candidate_id": "f3e2b4076557795e_f4_p4"
+    },
+    {
+      "image_id": "ai_46f3fd8dca0115140d14",
+      "image_sha256": "87b354979ee1db335fa38bc7d6d0343074106e75f2aaf28776149224fe0b44b1",
+      "paper_id": "18200911ff93cd48",
+      "candidate_id": "18200911ff93cd48_f2_p5"
+    },
+    {
+      "image_id": "ai_4afebf3c198e41bd8ba8",
+      "image_sha256": "83aefa051078e417194c1764c22d0693513f03b6c0b83b8cd69134aebed477e8",
+      "paper_id": "cb3071ad21515e25",
+      "candidate_id": "cb3071ad21515e25_f2_p5"
+    },
+    {
+      "image_id": "ai_4d0e4263071ee9ec5d94",
+      "image_sha256": "9a99eb79bd71be0c6d155a02ee1a2cff3fda408dd463bf7efae892fc92f7b3d7",
+      "paper_id": "dddec9999b5da555",
+      "candidate_id": "dddec9999b5da555_f2_p4"
+    },
+    {
+      "image_id": "ai_5040ded5369c90b3e014",
+      "image_sha256": "9d80b2341f48d5b77d5e29699d61f5a04dcd7388747b337d60080406ba8fb24d",
+      "paper_id": "8c81cbb60c4731af",
+      "candidate_id": "8c81cbb60c4731af_f6_p13"
+    },
+    {
+      "image_id": "ai_5493b0a6f40a03960479",
+      "image_sha256": "22c683e70dbc865cfeeb9a97f683f0fda768f8a3c7cb6dbd36c4c26dda03f8bc",
+      "paper_id": "f3e2b4076557795e",
+      "candidate_id": "f3e2b4076557795e_f4_p4"
+    },
+    {
+      "image_id": "ai_55848bcc3aa330bb1b0d",
+      "image_sha256": "f72c0a0d4156e4e1ddc3d096b4f179643da130997ced9527b324ae6b7445e18b",
+      "paper_id": "6dbefa6bde6091e8",
+      "candidate_id": "6dbefa6bde6091e8_f1_p4"
+    },
+    {
+      "image_id": "ai_57a774556ccada8b07f5",
+      "image_sha256": "0d1924f9d3e5d56924a5fe788616fd817b2c5def54c09072debe7971221b94ef",
+      "paper_id": "6d21a817fe9ebc1a",
+      "candidate_id": "6d21a817fe9ebc1a_f2_p5"
+    },
+    {
+      "image_id": "ai_5c4df194574777339aab",
+      "image_sha256": "03c4589d07c806e89397dfb46a309efebe16fbd486aa81f468be78503e0340fc",
+      "paper_id": "8ef9220d239515ca",
+      "candidate_id": "8ef9220d239515ca_f1_p2"
+    },
+    {
+      "image_id": "ai_5c9bb3c1812ed0b73347",
+      "image_sha256": "92b4917c9725619ea9cf410f73e8d49ae705479475a8366e06be48800342abc3",
+      "paper_id": "592dc363633a7981",
+      "candidate_id": "592dc363633a7981_f3_p3"
+    },
+    {
+      "image_id": "ai_5ecb23a56190c14a3ce6",
+      "image_sha256": "92032129489d5d7c4f6f625ffd15e1072adf4a47995dd6b62f935b0f3f36d19e",
+      "paper_id": "89ea85e7b7fec84f",
+      "candidate_id": "89ea85e7b7fec84f_f2_p6"
+    },
+    {
+      "image_id": "ai_64d12482f3a223085a46",
+      "image_sha256": "5fa7cc7ceeec9ea558c4b82a32700bac9d3032b44878501e2480ac0c1c75f168",
+      "paper_id": "3b8a654d67230e45",
+      "candidate_id": "3b8a654d67230e45_f2_p3"
+    },
+    {
+      "image_id": "ai_65e742616d33ef9eb822",
+      "image_sha256": "1b0f894ea1469967e9ee22eb4e2e069714ab37781e205b9d8c8600cdb2a3fded",
+      "paper_id": "49c5c052baf3c34b",
+      "candidate_id": "49c5c052baf3c34b_f4_p4"
+    },
+    {
+      "image_id": "ai_6d67e3b943e0e653647c",
+      "image_sha256": "0112ea343215b477d8e9254c91e1478b34bc7deba88f1338f3757d404c97ba4b",
+      "paper_id": "3cf5479a13f9d77f",
+      "candidate_id": "3cf5479a13f9d77f_f2_p5"
+    },
+    {
+      "image_id": "ai_6f6fe14cf6a7587c90fb",
+      "image_sha256": "2f8734b7927c539284b05f105f0b8f68c718ac1f4b366421f0994ef7925fb155",
+      "paper_id": "44b8d3df9fd94288",
+      "candidate_id": "44b8d3df9fd94288_f2_p4"
+    },
+    {
+      "image_id": "ai_70f106ddb7154b620e6a",
+      "image_sha256": "22834b3bb7183dfb3e0b6e8caa6dbb0abfb7a446e16160dad448106d374b8a35",
+      "paper_id": "8c81cbb60c4731af",
+      "candidate_id": "8c81cbb60c4731af_f6_p13"
+    },
+    {
+      "image_id": "ai_7808ea143e74360c7368",
+      "image_sha256": "0ff49c1957610ca44a9bbbf636a8a36f0a9d3a71ab1c80b1df0534c2be136eb3",
+      "paper_id": "1b5cf711a033b5d4",
+      "candidate_id": "1b5cf711a033b5d4_f2_p4"
+    },
+    {
+      "image_id": "ai_7c77a7225ba49769a75d",
+      "image_sha256": "c7856fd01a799c7b22c839a12d79c078b72a9277d86de7aaf96d19c87c33a2fe",
+      "paper_id": "d6cffa181e63c660",
+      "candidate_id": "d6cffa181e63c660_f1_p3"
+    },
+    {
+      "image_id": "ai_874054e7576b21ffd55d",
+      "image_sha256": "2968839469353b50bb86830f5e06e200d5a535eeca0d5b9b51ef36a14910fcb7",
+      "paper_id": "6f5247b77325dce6",
+      "candidate_id": "6f5247b77325dce6_f6_p22"
+    },
+    {
+      "image_id": "ai_8a3ca3499ec9872a1aba",
+      "image_sha256": "847d0c80becea0c32eeea3f474065303c2ab24af81db7962d87cc74d55a5dcda",
+      "paper_id": "bbc0e5b9bf5036e0",
+      "candidate_id": "bbc0e5b9bf5036e0_f1_p3"
+    },
+    {
+      "image_id": "ai_8deba1f7745514df6fa3",
+      "image_sha256": "39768447ff6a697a50041d56c42b8c564887106fb7e04cb9ab331dd29010754e",
+      "paper_id": "1b5cf711a033b5d4",
+      "candidate_id": "1b5cf711a033b5d4_f1_p1"
+    },
+    {
+      "image_id": "ai_8fc0cf714fe4a63ef37b",
+      "image_sha256": "d8ca391ecbb0485753ba029aa01819b1403fd9f09ce9d5e2f5a8810314f9839f",
+      "paper_id": "13c2bd71347bf194",
+      "candidate_id": "13c2bd71347bf194_f3_p5"
+    },
+    {
+      "image_id": "ai_9004258bdee5f4b00b75",
+      "image_sha256": "98d610287339223eab39fa88ce937aafd3829cd8d513f713a1ab20f1a464fa8c",
+      "paper_id": "d421577d3f8ae962",
+      "candidate_id": "d421577d3f8ae962_f1_p5"
+    },
+    {
+      "image_id": "ai_95e333f0ec3fda40e913",
+      "image_sha256": "6044e7989ba8d16fd6fcdf7a535c67afdab3cd35e8d7dc6dbacec3dde3458e15",
+      "paper_id": "a82064100aff49a6",
+      "candidate_id": "a82064100aff49a6_f1_p3"
+    },
+    {
+      "image_id": "ai_9a6946fb6ae3159cb4d7",
+      "image_sha256": "265ae5120c8c2e2d2c4187ba5b70426a5ca22420f78379118f88a46120814b9a",
+      "paper_id": "2e95a5d317eece52",
+      "candidate_id": "2e95a5d317eece52_f1_p4"
+    },
+    {
+      "image_id": "ai_a35f245e61a391640513",
+      "image_sha256": "4fd19a62171646148d31d767294b1630006386f9e32dc1b0b4e39e172f87ab80",
+      "paper_id": "409e696ee28d69cf",
+      "candidate_id": "409e696ee28d69cf_f3_p4"
+    },
+    {
+      "image_id": "ai_a4380a7ecf1e968bcbf0",
+      "image_sha256": "62b711d15e2760cdfd618628e9c8a686f4b066db3e9fb1f0b2e53e82424fe70e",
+      "paper_id": "e452884d4571f750",
+      "candidate_id": "e452884d4571f750_f2_p4"
+    },
+    {
+      "image_id": "ai_a60330ecfbdb99b6cb15",
+      "image_sha256": "4c82b83ec63cb857c2cd674b96078b3fd3a442a34d294321234e4bc979227806",
+      "paper_id": "ee6b9af881cf0e5e",
+      "candidate_id": "ee6b9af881cf0e5e_f2_p4"
+    },
+    {
+      "image_id": "ai_a83202a5d70af288fca4",
+      "image_sha256": "5457df3e26bfd3359f501f054ed19fe748965ea76f7e09061df169cbcb4c15a5",
+      "paper_id": "d4c2f7a7e10e6674",
+      "candidate_id": "d4c2f7a7e10e6674_f1_p3"
+    },
+    {
+      "image_id": "ai_aa70ed837c341d137a83",
+      "image_sha256": "0082ec34ac2efe609b13355748ccd3daf350690600e9277495807ee65e2c45de",
+      "paper_id": "2eae24f5f562c29c",
+      "candidate_id": "2eae24f5f562c29c_f2_p3"
+    },
+    {
+      "image_id": "ai_ab6048bd3d974a4b927f",
+      "image_sha256": "bf84fabda134c4bc738dea7de5e9f5557b2d7a284d84f5b3734eb21d4a9c6d07",
+      "paper_id": "3cf5479a13f9d77f",
+      "candidate_id": "3cf5479a13f9d77f_f2_p5"
+    },
+    {
+      "image_id": "ai_ae22740714f9dd958c3f",
+      "image_sha256": "e022064d4fe50f52046fac7b427ecd30d8c74dfcdbefd0a7f1454091082f003d",
+      "paper_id": "94239819eca5af11",
+      "candidate_id": "94239819eca5af11_f1_p2"
+    },
+    {
+      "image_id": "ai_b68ff15c60e697c81e3d",
+      "image_sha256": "533bff67eeee5bd616d9b9074e712a199ee58be50d136668f40710f358883da8",
+      "paper_id": "80c73d3dc10cb2bc",
+      "candidate_id": "80c73d3dc10cb2bc_f2_p4"
+    },
+    {
+      "image_id": "ai_b7a4e1e192144e03d9dc",
+      "image_sha256": "ebc0a75f3843a15d85eb23af313e27051384000c7bc38c30b72cbd86f54d2689",
+      "paper_id": "de9b7e2f8202be09",
+      "candidate_id": "de9b7e2f8202be09_f1_p3"
+    },
+    {
+      "image_id": "ai_bc360edc8216e44066b1",
+      "image_sha256": "d4b48ac8a439099956ca881d5e0b0f0585030e36b705a340dbfa6df4b55c6031",
+      "paper_id": "94239819eca5af11",
+      "candidate_id": "94239819eca5af11_f1_p2"
+    },
+    {
+      "image_id": "ai_bde6ac80f63ad0ef1b60",
+      "image_sha256": "32a318e5df5d6a25f79ae9b68654ec682b49dcceb3f74476de01d782de354269",
+      "paper_id": "409e696ee28d69cf",
+      "candidate_id": "409e696ee28d69cf_f3_p4"
+    },
+    {
+      "image_id": "ai_be9dd0266d6251bfe05c",
+      "image_sha256": "62d84dbc4e39bbcb300f83c3d0e4b6219c71fed40e1154eb53a2524c6c16058e",
+      "paper_id": "15fd463d48723158",
+      "candidate_id": "15fd463d48723158_f8_p13"
+    },
+    {
+      "image_id": "ai_c5a91e18292979f44754",
+      "image_sha256": "bfcebba8b1576de38b656e31604afd618b355197554d3c855590a2446b371539",
+      "paper_id": "ee6b9af881cf0e5e",
+      "candidate_id": "ee6b9af881cf0e5e_f2_p4"
+    },
+    {
+      "image_id": "ai_c62ade04bfe28a01c926",
+      "image_sha256": "39b3a30bc3226a3be391b38a1307acbec086c46582df827ba85a4c9099fe84ec",
+      "paper_id": "1bb3faa9c29c3dfe",
+      "candidate_id": "1bb3faa9c29c3dfe_f6_p5"
+    },
+    {
+      "image_id": "ai_cb37bd4a3cb516295022",
+      "image_sha256": "e7fe45004b44bee11873aba012fcfdaed3ce1c3a2c0ba64539db5c86c3cfee4e",
+      "paper_id": "aee924a3b506040d",
+      "candidate_id": "aee924a3b506040d_f2_p4"
+    },
+    {
+      "image_id": "ai_cc0defb2834f00132d3a",
+      "image_sha256": "9c9d2ff35e50a81688e42d36717c9ba76e2acf819771777047fb41f7468ff477",
+      "paper_id": "fa35d0013dcfeb25",
+      "candidate_id": "fa35d0013dcfeb25_f1_p2"
+    },
+    {
+      "image_id": "ai_cd8086fea0e1fb5a56e3",
+      "image_sha256": "c606877d098a5b4db4d77bf4ae212857fa0f109b18c3c484d51fafcd15d20763",
+      "paper_id": "15fd463d48723158",
+      "candidate_id": "15fd463d48723158_f8_p13"
+    },
+    {
+      "image_id": "ai_d074f2c636e73ddf77a0",
+      "image_sha256": "bd18a940125b75fc72a7e499c7db00a5fb90342740c53fbf307cec578350415c",
+      "paper_id": "059a8dcde8eb2361",
+      "candidate_id": "059a8dcde8eb2361_f2_p3"
+    },
+    {
+      "image_id": "ai_d89137987ad0905403c8",
+      "image_sha256": "c6af4a9c41010b9b39d161abf77e79ded2fb4d0678cdde3e91c5f50c9b354df9",
+      "paper_id": "f6a7d52077425ffb",
+      "candidate_id": "f6a7d52077425ffb_f2_p3"
+    },
+    {
+      "image_id": "ai_d932fd57e00e85816885",
+      "image_sha256": "041c07eb639244262c9bd232035273abbb9bfb6517575b27bff01a39a31cc3a3",
+      "paper_id": "d6cffa181e63c660",
+      "candidate_id": "d6cffa181e63c660_f1_p3"
+    },
+    {
+      "image_id": "ai_ddd3570b8c62d1da48e7",
+      "image_sha256": "8a84cd3795d7d1364d78ef9558e99beb63da71b523327729f61e86ee79899824",
+      "paper_id": "c4f6832ed48da6fa",
+      "candidate_id": "c4f6832ed48da6fa_f2_p6"
+    },
+    {
+      "image_id": "ai_dfaf91ae950431902589",
+      "image_sha256": "b294d53ec0e4a73fa5710f2ec5cfd6797efe8aa940c474e86be724bb83326ba1",
+      "paper_id": "2eae24f5f562c29c",
+      "candidate_id": "2eae24f5f562c29c_f2_p3"
+    },
+    {
+      "image_id": "ai_e23942473e0044c18731",
+      "image_sha256": "49d7a4e6e6a423364f672168667abfa7c14a64f088532944564f4c74304cf2b5",
+      "paper_id": "89ea85e7b7fec84f",
+      "candidate_id": "89ea85e7b7fec84f_f2_p6"
+    },
+    {
+      "image_id": "ai_e498fba0f73dc88806d1",
+      "image_sha256": "a1f9339b4639e692f4ab4995c1c78164f31ccb702cf50503ef9fccc1f0cc0ac5",
+      "paper_id": "49c5c052baf3c34b",
+      "candidate_id": "49c5c052baf3c34b_f4_p4"
+    },
+    {
+      "image_id": "ai_e7033b7870541d1bd285",
+      "image_sha256": "6025189b673af6eb1b1585612b69f3266c83d63f6be74bf2711c81dfae9d390c",
+      "paper_id": "75175886cdd04e0e",
+      "candidate_id": "75175886cdd04e0e_f2_p3"
+    },
+    {
+      "image_id": "ai_e81dac6a6fec735d6272",
+      "image_sha256": "3e815386a9a8da2b49bac11e53b20c01fef0723974904e73428ec5f7334d7e9d",
+      "paper_id": "bbc0e5b9bf5036e0",
+      "candidate_id": "bbc0e5b9bf5036e0_f1_p3"
+    },
+    {
+      "image_id": "ai_ea2facbf3e6dee091ae6",
+      "image_sha256": "7f5ca7f200ecb5a44c03d67621187e51496dda652f99972637146679ad349259",
+      "paper_id": "b22b9870d4f3ae2f",
+      "candidate_id": "b22b9870d4f3ae2f_f1_p2"
+    },
+    {
+      "image_id": "ai_ea3cdc0e5ba30b3556a8",
+      "image_sha256": "46f2c7678dde439517db2eacfa0846f63948482264f0c550f03290a1d5bd42bc",
+      "paper_id": "a82064100aff49a6",
+      "candidate_id": "a82064100aff49a6_f1_p3"
+    },
+    {
+      "image_id": "ai_f0c543d6692d9643071e",
+      "image_sha256": "621e7a9c05f8be85ddf56a6f4c4b603d62cff44f00c80db63d92a4c501980a9f",
+      "paper_id": "1ffbc4bc87efffe7",
+      "candidate_id": "1ffbc4bc87efffe7_f1_p3"
+    },
+    {
+      "image_id": "ai_f642c7bf256e98e2d6df",
+      "image_sha256": "3c39d43fddf38c089e1385ebd3b34ad301573c5d49615801d9055a967b5e43b8",
+      "paper_id": "eb4556bc96daa224",
+      "candidate_id": "eb4556bc96daa224_f1_p3"
+    },
+    {
+      "image_id": "human_04a63babaa89a2e4217e",
+      "image_sha256": "724ada27ba2a3883efbdf7f356f888a261c3dff540cdfd6a72e54144300ee200",
+      "paper_id": "725471c328f7c5af",
+      "candidate_id": "725471c328f7c5af_f1_p2"
+    },
+    {
+      "image_id": "human_0642b65621ce71248fbf",
+      "image_sha256": "865517421ccbf21e8ead13a58a96dc4a651297863db84947f82d345c60fb8961",
+      "paper_id": "dddec9999b5da555",
+      "candidate_id": "dddec9999b5da555_f2_p4"
+    },
+    {
+      "image_id": "human_0779a25bc9da9189b3f2",
+      "image_sha256": "1e912a1ff82ec3256d37826132e54a3b55f864e050393ab8cdcdd39a4ec37657",
+      "paper_id": "cb0b94b6718db062",
+      "candidate_id": "cb0b94b6718db062_f2_p4"
+    },
+    {
+      "image_id": "human_0c46641ce60556c3505f",
+      "image_sha256": "4dd630039e8ffadf45486b61d905256c75eabfa3570fd192615530cee190cd89",
+      "paper_id": "13c2bd71347bf194",
+      "candidate_id": "13c2bd71347bf194_f3_p5"
+    },
+    {
+      "image_id": "human_0ea41e6aa3d5922c5a50",
+      "image_sha256": "e648c9c04ca0cc76636a5ae34139ed6689d3d813640baf2afe5a8d864427577d",
+      "paper_id": "49c5c052baf3c34b",
+      "candidate_id": "49c5c052baf3c34b_f4_p4"
+    },
+    {
+      "image_id": "human_147e88d675384d7427dd",
+      "image_sha256": "fb88c49e1d4e89d5dce1426ea3a4ac9db1fc1e9df4d26fe1d79e011804358e0b",
+      "paper_id": "7f922ddaf3a3cb80",
+      "candidate_id": "7f922ddaf3a3cb80_f1_p2"
+    },
+    {
+      "image_id": "human_1528aa0eb4c881deb1d5",
+      "image_sha256": "88eb74b282fc23ea79a692f82c7f4af039b385931b415b075468ae44fb7e617b",
+      "paper_id": "63fe22a94842d6fe",
+      "candidate_id": "63fe22a94842d6fe_f1_p4"
+    },
+    {
+      "image_id": "human_1592390c50b560706ee7",
+      "image_sha256": "67155036e2c43979ac538848e093fa19044c7d999b2a300359e3955cf9239493",
+      "paper_id": "28fa5dfc72193706",
+      "candidate_id": "28fa5dfc72193706_f2_p5"
+    },
+    {
+      "image_id": "human_16e8b1d1c71f68cc56b4",
+      "image_sha256": "1b0b182d1fc67bc81a9c565fe68893236b72e28a18665c0f174d85f9f330ab4c",
+      "paper_id": "fafceaaf119c38c4",
+      "candidate_id": "fafceaaf119c38c4_f2_p4"
+    },
+    {
+      "image_id": "human_17ff0902aeb7cfc61a3a",
+      "image_sha256": "2b6e93b02d890a6a453d0e317fa72cf7d8941194322d9f62129be5cfada273b4",
+      "paper_id": "b22b9870d4f3ae2f",
+      "candidate_id": "b22b9870d4f3ae2f_f1_p2"
+    },
+    {
+      "image_id": "human_1aff77d274a340376c45",
+      "image_sha256": "0a8f535c5731bffb92a9810e79aca9e54a6c4f9315699f250254aee28214376c",
+      "paper_id": "49be179eb4c28911",
+      "candidate_id": "49be179eb4c28911_f1_p2"
+    },
+    {
+      "image_id": "human_1c4eff358ece56751667",
+      "image_sha256": "b27a2fb57e0c99a78eaa3f5c4cf57a9e8416d61dffa0988244d1bee233378abd",
+      "paper_id": "a48898635d4648e5",
+      "candidate_id": "a48898635d4648e5_f2_p3"
+    },
+    {
+      "image_id": "human_20e7d53e6e1675261759",
+      "image_sha256": "306cb7398265a059dce1e85eb590534e68840a706869f7b0beceb31d0f9cdaea",
+      "paper_id": "3cf5479a13f9d77f",
+      "candidate_id": "3cf5479a13f9d77f_f2_p5"
+    },
+    {
+      "image_id": "human_23d38eb8307cc35ce033",
+      "image_sha256": "5f4ab276a9049be023829e8dc2c54ce613ae0e4c288c25d73e3e8ebdcc67d0e3",
+      "paper_id": "8c81cbb60c4731af",
+      "candidate_id": "8c81cbb60c4731af_f6_p13"
+    },
+    {
+      "image_id": "human_258a1a0449ada2bb6499",
+      "image_sha256": "51add48f1a80e4ef91d32614cdaddaad9a6e91c4fba5a64b0207e429594024a7",
+      "paper_id": "6f5247b77325dce6",
+      "candidate_id": "6f5247b77325dce6_f6_p22"
+    },
+    {
+      "image_id": "human_26a9daf5d6853963164f",
+      "image_sha256": "f2de4d4e2cc0d7e488e8d8d721c1ca3a84287f0326f409fee30f6ee5eba996de",
+      "paper_id": "01d6b416375376aa",
+      "candidate_id": "01d6b416375376aa_f3_p6"
+    },
+    {
+      "image_id": "human_27efd0722ae13707b472",
+      "image_sha256": "7dfbec9d5d523b9aad505f814c0636ec886ab67de4dfdd0935d5446dbaea87ad",
+      "paper_id": "f3e2b4076557795e",
+      "candidate_id": "f3e2b4076557795e_f4_p4"
+    },
+    {
+      "image_id": "human_2aa538d7f23e09e91710",
+      "image_sha256": "502a83fd58ddfa17ea90ad7d9490e87b871357b8e0af906b45aa8ad2bbe81aea",
+      "paper_id": "09ed663b23042594",
+      "candidate_id": "09ed663b23042594_f1_p2"
+    },
+    {
+      "image_id": "human_30f576887a72ff6aa317",
+      "image_sha256": "dee6bb49c4da6f8fcfb9dffa1db4d0eeb4d421f0d2fa1dd1f143f53c32ee3d7e",
+      "paper_id": "3c73dc5eb4e38916",
+      "candidate_id": "3c73dc5eb4e38916_f2_p2"
+    },
+    {
+      "image_id": "human_3523d4ff0a6c6803bdd4",
+      "image_sha256": "04262f2649fde92ab693dc3dfcbbf3c8130fab9ea55292896e5c327296254eb3",
+      "paper_id": "2eae24f5f562c29c",
+      "candidate_id": "2eae24f5f562c29c_f2_p3"
+    },
+    {
+      "image_id": "human_3b897db5acbb07f2c682",
+      "image_sha256": "bae63e62268862781512baf3bb6c54026b32ef6675c7409cf78244d8f2d0633f",
+      "paper_id": "059a8dcde8eb2361",
+      "candidate_id": "059a8dcde8eb2361_f2_p3"
+    },
+    {
+      "image_id": "human_3c9278a6c745c5cdbae8",
+      "image_sha256": "362b5aa0aa67063a822c64183d6763b0c939826d50a30f9dbc35d5df29d45188",
+      "paper_id": "2e95a5d317eece52",
+      "candidate_id": "2e95a5d317eece52_f1_p4"
+    },
+    {
+      "image_id": "human_3f9264c303715b3171e9",
+      "image_sha256": "4b91b0eafd8038aa91610938dbc8a797db2d41dcc38a8340086e976a0660e1ec",
+      "paper_id": "dddec9999b5da555",
+      "candidate_id": "dddec9999b5da555_f3_p5"
+    },
+    {
+      "image_id": "human_4a51a889889ef8dbaa03",
+      "image_sha256": "bfcd0cbb85d7020a883b76521676756165320bef01923ea78e97aaf84a56cef0",
+      "paper_id": "d4c2f7a7e10e6674",
+      "candidate_id": "d4c2f7a7e10e6674_f1_p3"
+    },
+    {
+      "image_id": "human_4bea2b5159b74f9df0b7",
+      "image_sha256": "e9d6acfe5b1a08716c53c2f851f74eead4a1a0c8291da5d0585134f2618e3970",
+      "paper_id": "2eae24f5f562c29c",
+      "candidate_id": "2eae24f5f562c29c_f4_p5"
+    },
+    {
+      "image_id": "human_52ae0edf1164a9047555",
+      "image_sha256": "12b4534f38a9e895fa4455590c1e5c3a1200dad773fbbef610bea9217fdeb611",
+      "paper_id": "89ea85e7b7fec84f",
+      "candidate_id": "89ea85e7b7fec84f_f2_p6"
+    },
+    {
+      "image_id": "human_553de041ee1bd4521765",
+      "image_sha256": "6ae8ea5182ba4edcc86fe1420da0248882ffa810aa60e83ee780cf0c7713d3a7",
+      "paper_id": "9da743465ea88901",
+      "candidate_id": "9da743465ea88901_f2_p5"
+    },
+    {
+      "image_id": "human_5a91921dad429d5107b7",
+      "image_sha256": "e5d35e8884a5d2a0a4e807cd26807b5eb9333284f02fc295f1ed502b2180a548",
+      "paper_id": "592dc363633a7981",
+      "candidate_id": "592dc363633a7981_f3_p3"
+    },
+    {
+      "image_id": "human_617c2671ff222c7d4c7c",
+      "image_sha256": "b6ce77ba43b15346f6878e2d24db357fa4670f765982c238cbc9d008fc6be9cc",
+      "paper_id": "97fad2f39943b33b",
+      "candidate_id": "97fad2f39943b33b_f1_p2"
+    },
+    {
+      "image_id": "human_65a2b5f412b5e62f4571",
+      "image_sha256": "56206de825edab128460abe16eb038ebe69f9975e54fac4b7920ccf7fdbfdc60",
+      "paper_id": "94239819eca5af11",
+      "candidate_id": "94239819eca5af11_f1_p2"
+    },
+    {
+      "image_id": "human_683a8a6060c697c9663d",
+      "image_sha256": "3d0d995fda8c1e4f719d3e15bc3aeaf0f4c27e05afe0beeb8f0fe9aaed3467d2",
+      "paper_id": "2d89acb7229f37ca",
+      "candidate_id": "2d89acb7229f37ca_f2_p3"
+    },
+    {
+      "image_id": "human_6930a575561431e9ebe1",
+      "image_sha256": "36ef700dcb7428711eb5cc39affcae6638e98256e38c11c97c9e11a51a130171",
+      "paper_id": "4b8fec3d4d62f338",
+      "candidate_id": "4b8fec3d4d62f338_f5_p5"
+    },
+    {
+      "image_id": "human_6cb9dfd698f3ee14345f",
+      "image_sha256": "78a80152751a7d224f9d1d8568d5c2a51892ed68f7593cbdfe2a598554fb7298",
+      "paper_id": "0a342bae0196fab5",
+      "candidate_id": "0a342bae0196fab5_f2_p5"
+    },
+    {
+      "image_id": "human_6d11d10971a94d24e35f",
+      "image_sha256": "700a54d568217d2b5b422156b53f3d2280cdafc0af677638365a93230649a46c",
+      "paper_id": "15fd463d48723158",
+      "candidate_id": "15fd463d48723158_f8_p13"
+    },
+    {
+      "image_id": "human_6f6123fd7830d803b2fe",
+      "image_sha256": "974d2706c05316a53ebc529b8214c267fa783e61b7f3f70cae06c0ff21b8843c",
+      "paper_id": "66f2234f2fd399ce",
+      "candidate_id": "66f2234f2fd399ce_f2_p3"
+    },
+    {
+      "image_id": "human_6fe9e329bfbbc50f8f9e",
+      "image_sha256": "67158fc5edd5a2d5709364550c2c29649558ae889f850fb7541198f218e0993e",
+      "paper_id": "aee924a3b506040d",
+      "candidate_id": "aee924a3b506040d_f2_p4"
+    },
+    {
+      "image_id": "human_716ddceea2794a883dda",
+      "image_sha256": "4c776b46f0aa0bc103d1087429c719649f529fc4375dd7a027dd800150a8ff03",
+      "paper_id": "a8e3d88eb4fbe5d6",
+      "candidate_id": "a8e3d88eb4fbe5d6_f1_p2"
+    },
+    {
+      "image_id": "human_7576e9bc5deacf2b89b6",
+      "image_sha256": "98d75850a5ef23f6d31af86cbab334d664762934d5b8521ade4c783f428cf11e",
+      "paper_id": "409e696ee28d69cf",
+      "candidate_id": "409e696ee28d69cf_f3_p4"
+    },
+    {
+      "image_id": "human_79c9db8ddcb57abfb7a9",
+      "image_sha256": "18587738abfb426ce5770c42cf2d53cb21438d1e8f3dacf252cd6e177ddb659e",
+      "paper_id": "ee6b9af881cf0e5e",
+      "candidate_id": "ee6b9af881cf0e5e_f2_p4"
+    },
+    {
+      "image_id": "human_802e7947831c3c683e1e",
+      "image_sha256": "2c134ae7a89f7c9ca227292f3305b704ba34cd28a9342103f3d08c6c5f3c07a1",
+      "paper_id": "80c73d3dc10cb2bc",
+      "candidate_id": "80c73d3dc10cb2bc_f2_p4"
+    },
+    {
+      "image_id": "human_8134fbaaa3b258ec8fe1",
+      "image_sha256": "ba04fb9d18865fc618249fdad3e49cdadc4420d7fc173000a0dd8c0ba30ef862",
+      "paper_id": "fa04ddcea48de168",
+      "candidate_id": "fa04ddcea48de168_f1_p2"
+    },
+    {
+      "image_id": "human_8498916741573703eb88",
+      "image_sha256": "ea3228087fbfc23022df9a05a132de79482ec41bcf9cf192aed152f1789ff904",
+      "paper_id": "a82064100aff49a6",
+      "candidate_id": "a82064100aff49a6_f1_p3"
+    },
+    {
+      "image_id": "human_8a39caffd51d710eae13",
+      "image_sha256": "a481f5a4b9a4b076a4ba44318af732bb0412fcda4f6b03e7f37061268ac9d22d",
+      "paper_id": "560c0ac091c1ae8b",
+      "candidate_id": "560c0ac091c1ae8b_f1_p4"
+    },
+    {
+      "image_id": "human_8d3873f2a08d156a947f",
+      "image_sha256": "08dcfed01e2acdd1122eaaf9291261c9e4580de2441413af4cf8f29a36443bf8",
+      "paper_id": "1bb3faa9c29c3dfe",
+      "candidate_id": "1bb3faa9c29c3dfe_f6_p5"
+    },
+    {
+      "image_id": "human_8d54a42f1e0f943e1a84",
+      "image_sha256": "1ef81b154b05ab820453ede6aa68bc76749df78175a0748d2ec6681d0dcbc93f",
+      "paper_id": "cb3071ad21515e25",
+      "candidate_id": "cb3071ad21515e25_f2_p5"
+    },
+    {
+      "image_id": "human_905f574b3a114bb773a2",
+      "image_sha256": "6551964417f9afb5c7efb419f1bec3be5e90c2c6e18d187775076c3bf553a739",
+      "paper_id": "f6a7d52077425ffb",
+      "candidate_id": "f6a7d52077425ffb_f2_p3"
+    },
+    {
+      "image_id": "human_964eb9a695260bc5a1ff",
+      "image_sha256": "8e59ccb2135878d9f2eaf166c9e190e689250bfc1a32375b9f03b0325f98d053",
+      "paper_id": "e2e3d35b9bd9919d",
+      "candidate_id": "e2e3d35b9bd9919d_f4_p6"
+    },
+    {
+      "image_id": "human_9a162840d71db0980cc1",
+      "image_sha256": "e2c6166980fa28418010122ccf6dc0a89ce9f564299b4b06a4f08c3d67bb5685",
+      "paper_id": "6dbefa6bde6091e8",
+      "candidate_id": "6dbefa6bde6091e8_f1_p4"
+    },
+    {
+      "image_id": "human_9a6ac96212c06132e667",
+      "image_sha256": "f52938c46a6bc258c4cb905ac5c441ac07aafc54177cc97e649136322783830c",
+      "paper_id": "fa35d0013dcfeb25",
+      "candidate_id": "fa35d0013dcfeb25_f1_p2"
+    },
+    {
+      "image_id": "human_9a8f87c89d400303bd1c",
+      "image_sha256": "bc620a9560a8b0d92101962da506d3b885945b029f6ac0e1492386214d395e8d",
+      "paper_id": "18200911ff93cd48",
+      "candidate_id": "18200911ff93cd48_f2_p5"
+    },
+    {
+      "image_id": "human_9ea9602fb900e2ef9e1c",
+      "image_sha256": "50739def71fa2500340d442a45f7d782d76a38196db15a9935cf655ef6acf7c5",
+      "paper_id": "059a8dcde8eb2361",
+      "candidate_id": "059a8dcde8eb2361_f16_p29"
+    },
+    {
+      "image_id": "human_9edccdc0fcdaca3b3721",
+      "image_sha256": "a91d9980436519cd3437534f60b86f9ec4ec48d1e6fda9758c9918dc270e9fe0",
+      "paper_id": "1b5cf711a033b5d4",
+      "candidate_id": "1b5cf711a033b5d4_f1_p1"
+    },
+    {
+      "image_id": "human_a3deabc5d2bef0b59e38",
+      "image_sha256": "82d4d70dc35fff8934501e13fc6eb9055afade5a5dbf7fd96be3b3528f7416c1",
+      "paper_id": "75175886cdd04e0e",
+      "candidate_id": "75175886cdd04e0e_f2_p3"
+    },
+    {
+      "image_id": "human_a4146998c1d2321aa17b",
+      "image_sha256": "1614f2f834c7d19ed9a6f1310db9b2aa11cc926fc95c940c303d2462ddbb785c",
+      "paper_id": "58a17af9ef1de4d0",
+      "candidate_id": "58a17af9ef1de4d0_f2_p3"
+    },
+    {
+      "image_id": "human_a8fe0d1104de0f010473",
+      "image_sha256": "9285271d77003b958123c6838345a293e656ac345b12cff00d4223d24420f9e9",
+      "paper_id": "6424e66991cce021",
+      "candidate_id": "6424e66991cce021_f2_p4"
+    },
+    {
+      "image_id": "human_aa142a1804e3868cdd06",
+      "image_sha256": "e35b8ca24d63ecf5144526cf4f872df21b2c83117d0ce949cc03d3ae08e43bc3",
+      "paper_id": "1b5cf711a033b5d4",
+      "candidate_id": "1b5cf711a033b5d4_f2_p4"
+    },
+    {
+      "image_id": "human_affc5dbfffc8c1e2ba08",
+      "image_sha256": "a1c7ac549215d75809f8a1c8424141e7d21664e640185123b15c245db62da633",
+      "paper_id": "bc80b538617fe846",
+      "candidate_id": "bc80b538617fe846_f2_p3"
+    },
+    {
+      "image_id": "human_b21f96baba487ca250c0",
+      "image_sha256": "f94e6b8cb9266ba256ded82353e3e0535a786490d4faaf0d2bb91e54c2dd5465",
+      "paper_id": "b02988daf845e126",
+      "candidate_id": "b02988daf845e126_f1_p2"
+    },
+    {
+      "image_id": "human_b91e20107c7b2efc6b90",
+      "image_sha256": "7797991af0e4c07da878204612cfa0c8c70910fabb28927c70d75a7886adc6aa",
+      "paper_id": "1ffbc4bc87efffe7",
+      "candidate_id": "1ffbc4bc87efffe7_f1_p3"
+    },
+    {
+      "image_id": "human_c24a20452ee2d3861c0f",
+      "image_sha256": "68484864ce4961c1369404be2ca9886f7d970dd565a6c59da280fc52c348b600",
+      "paper_id": "6d21a817fe9ebc1a",
+      "candidate_id": "6d21a817fe9ebc1a_f2_p5"
+    },
+    {
+      "image_id": "human_c593e5458a1e4be29d0c",
+      "image_sha256": "6d1d42d174ccdf696f4fc762ad5497177179934357157bdf2ceb1b640754f5d4",
+      "paper_id": "44b8d3df9fd94288",
+      "candidate_id": "44b8d3df9fd94288_f2_p4"
+    },
+    {
+      "image_id": "human_c5c2617cb8b0597c929e",
+      "image_sha256": "72227ce83c0bee81fdf76fa79b7439dfc56e21ec8df35c6fde8a7ab60773d9b8",
+      "paper_id": "a6d30efbd0db31ba",
+      "candidate_id": "a6d30efbd0db31ba_f1_p2"
+    },
+    {
+      "image_id": "human_c6cd48f3afde3676e3d9",
+      "image_sha256": "1025258dc3d1d645a05f99674a05f418fa23e86a01ace6a8a1df75bf89e68a84",
+      "paper_id": "bbc0e5b9bf5036e0",
+      "candidate_id": "bbc0e5b9bf5036e0_f1_p3"
+    },
+    {
+      "image_id": "human_c7111d16b99304eb9618",
+      "image_sha256": "0fe83d0ba523bd62d5bf9a2244eb0bb023425c502996ca412ba659081bbd5fe9",
+      "paper_id": "eb4556bc96daa224",
+      "candidate_id": "eb4556bc96daa224_f1_p3"
+    },
+    {
+      "image_id": "human_c74004cda1645971160f",
+      "image_sha256": "e3bb2d60581d606bc9e4ff18e2f1311410e191150639df2e3d17b9e4c098cc13",
+      "paper_id": "be1cd1147b2d6f99",
+      "candidate_id": "be1cd1147b2d6f99_f1_p2"
+    },
+    {
+      "image_id": "human_c91ed0c642c013a991bb",
+      "image_sha256": "e129c41f78fc325219a07a031e704986204f7e24219c7e268d159feb6fc2344f",
+      "paper_id": "7ca64b9f67331187",
+      "candidate_id": "7ca64b9f67331187_f1_p4"
+    },
+    {
+      "image_id": "human_cfa1eaeec764f94294f9",
+      "image_sha256": "63e807fa1b8868998a56243246da39fc5ba974ccd5dee78fae654ff226df2c49",
+      "paper_id": "a4e8a809d77c18f3",
+      "candidate_id": "a4e8a809d77c18f3_f9_p15"
+    },
+    {
+      "image_id": "human_d1429d8681e0bbf1b804",
+      "image_sha256": "4ad86f79e60e7d3dd04a637662bc7b35b1d15d86a4a82967eeb47ab58f9c3700",
+      "paper_id": "d6cffa181e63c660",
+      "candidate_id": "d6cffa181e63c660_f1_p3"
+    },
+    {
+      "image_id": "human_d553eaef15a304e76baf",
+      "image_sha256": "fcca7fb18d40339cafacae14f4c414b0679ce41af33b18913cd854ad8cf7ea74",
+      "paper_id": "de9b7e2f8202be09",
+      "candidate_id": "de9b7e2f8202be09_f1_p3"
+    },
+    {
+      "image_id": "human_d7808f2c79125771340d",
+      "image_sha256": "de9059a0b1f67e9cd0a861f171d4ded2687bed34c38214a8c1e7af83a68fff88",
+      "paper_id": "3b8a654d67230e45",
+      "candidate_id": "3b8a654d67230e45_f2_p3"
+    },
+    {
+      "image_id": "human_d87443aac09ecc8ce51d",
+      "image_sha256": "15ac53d72e9c88657df7a2ea4daf1db182607178d64ff9697d96b20deadf4ac3",
+      "paper_id": "e452884d4571f750",
+      "candidate_id": "e452884d4571f750_f2_p4"
+    },
+    {
+      "image_id": "human_db1159416ff02f4409df",
+      "image_sha256": "d97bd4028136e6823dc18f7bbaa854da5136acddb976f5235138ed8b8c209ea3",
+      "paper_id": "7555bf33d0dbf8d6",
+      "candidate_id": "7555bf33d0dbf8d6_f1_p4"
+    },
+    {
+      "image_id": "human_e17f25710653e61b0699",
+      "image_sha256": "ac5f818fc7b9c0d5c35b1d44ca917573a7ba348aa7165b76a720d45c6c82e21e",
+      "paper_id": "c4f6832ed48da6fa",
+      "candidate_id": "c4f6832ed48da6fa_f2_p6"
+    },
+    {
+      "image_id": "human_e1db57a1931d6daf1c45",
+      "image_sha256": "f37d6681783a3bacf7a6c73dd3eedc98b042b39e03551634c6e9e493121c91f2",
+      "paper_id": "d421577d3f8ae962",
+      "candidate_id": "d421577d3f8ae962_f1_p5"
+    },
+    {
+      "image_id": "human_ea2e6520265369bf618c",
+      "image_sha256": "9eb6d8f2ef9a9e1bef58ee700184f71831a0751154233f193cfd766bc1b24011",
+      "paper_id": "8ef9220d239515ca",
+      "candidate_id": "8ef9220d239515ca_f1_p2"
+    },
+    {
+      "image_id": "human_ee9f5f392551d5597a3b",
+      "image_sha256": "67093ab37dd5046d16631b9d326f357db9457853f5735176788c5e097a42887b",
+      "paper_id": "2f7dfa77601176ed",
+      "candidate_id": "2f7dfa77601176ed_f2_p4"
+    },
+    {
+      "image_id": "human_f099a7f167eb243beb79",
+      "image_sha256": "2885e7e651b56c68dc8f590f6879da75b9d1224332571860fc2da0ba2020cc7a",
+      "paper_id": "de93870a66a111d5",
+      "candidate_id": "de93870a66a111d5_f3_p4"
+    },
+    {
+      "image_id": "human_f1c7fec3640d77a59fcd",
+      "image_sha256": "b99800d3ba860ce328dfbd2300ada02a73f188ee78b504dd1329aaddc4e51724",
+      "paper_id": "874396719cf6ebf2",
+      "candidate_id": "874396719cf6ebf2_f2_p4"
+    },
+    {
+      "image_id": "human_fc30ca1fa683bed5444c",
+      "image_sha256": "0cbad2cf01cea68353d4b0a5630c173ac10b2b332c9254bf97384e4186832483",
+      "paper_id": "7d716698d736a88a",
+      "candidate_id": "7d716698d736a88a_f3_p5"
+    },
+    {
+      "image_id": "human_fc7a837e030de396b0fa",
+      "image_sha256": "d514febef502edb2438de1e9ef85ea1ac23a31c1b994b0a4f0ed057747d67939",
+      "paper_id": "cc5b2ce54b93d6a9",
+      "candidate_id": "cc5b2ce54b93d6a9_f3_p5"
+    }
+  ],
+  "models": {
+    "score_calibration": {
+      "features": [
+        "baseline_score"
+      ],
+      "parameters": {
+        "median": [
+          0.15000000000000002
+        ],
+        "mean": [
+          0.16706249999999997
+        ],
+        "scale": [
+          0.10949655745159297
+        ],
+        "coef": [
+          -0.00779817760677403
+        ],
+        "intercept": -3.146109453924258e-07
+      }
+    },
+    "tool_only": {
+      "features": [
+        "eligible_fill_ratio",
+        "candidate_pixel_ratio",
+        "candidates_per_megapixel_fill",
+        "flat_fill_residual_mean",
+        "flat_fill_residual_p95"
+      ],
+      "parameters": {
+        "median": [
+          0.08567476272583008,
+          0.0,
+          0.0,
+          1.4437296986579895,
+          2.8284270763397217
+        ],
+        "mean": [
+          0.1402702792202746,
+          0.5931899573552402,
+          0.5760176391264293,
+          2.274372022971511,
+          6.177014470100403
+        ],
+        "scale": [
+          0.1456593288225367,
+          1.4066894463375739,
+          1.3740831040373631,
+          5.248009533639337,
+          11.033024892204566
+        ],
+        "coef": [
+          -0.41366619361858564,
+          0.03962293644693832,
+          0.6859555872191823,
+          0.08894985734813685,
+          0.13153052921412545
+        ],
+        "intercept": 0.046293005555310116
+      }
+    },
+    "v7_fusion": {
+      "features": [
+        "baseline_score",
+        "eligible_fill_ratio",
+        "candidate_pixel_ratio",
+        "candidates_per_megapixel_fill",
+        "flat_fill_residual_mean",
+        "flat_fill_residual_p95"
+      ],
+      "parameters": {
+        "median": [
+          0.15000000000000002,
+          0.08567476272583008,
+          0.0,
+          0.0,
+          1.4437296986579895,
+          2.8284270763397217
+        ],
+        "mean": [
+          0.16706249999999956,
+          0.1402702792202746,
+          0.5931899573552402,
+          0.5760176391264293,
+          2.274372022971511,
+          6.177014470100403
+        ],
+        "scale": [
+          0.10949655745159284,
+          0.1456593288225367,
+          1.4066894463375739,
+          1.3740831040373631,
+          5.248009533639337,
+          11.033024892204566
+        ],
+        "coef": [
+          -0.02457646679160126,
+          -0.41482285229394256,
+          0.0391504811032727,
+          0.6871868945338092,
+          0.08638822693372651,
+          0.13327152888176322
+        ],
+        "intercept": 0.04649325385356538
+      }
+    }
+  },
+  "model_sha256": "8bd2b14dba68285811ae5236ee6ddafc97dbe9703316b96de596e0b866dd1dba"
+}

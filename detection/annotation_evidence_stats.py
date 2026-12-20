@@ -18,15 +18,17 @@ def annotated_dataset():
     path = OUT / 'dataset_a_split.jsonl'
     if not path.exists(): return [], {'missing_dataset': True}
     rows = read_jsonl(path)
-    labels = {str(x.get('task_id')) for x in records('image_labels')}
-    evidence = records('visual_evidence')
-    evidence_tasks = {str(x.get('task_id')) for x in evidence}
-    matched = [r for r in rows if task_id(str(r.get('image_id'))) in labels | evidence_tasks]
-    return matched, {'dataset_total':len(rows), 'label_tasks':len(labels), 'evidence_tasks':len(evidence_tasks), 'matched':len(matched)}
+    from .agreement import paired_labels, REVIEWERS
+    by=paired_labels()
+    common={t for t,r in by.items() if all(k in r for k in REVIEWERS)}
+    evidence_tasks={str(x.get('task_id')) for x in records('visual_evidence')}
+    matched={str(r['image_id']):r for r in rows if task_id(str(r.get('image_id'))) in common}
+    return list(matched.values()), {'dataset_total':len(rows),'label_tasks':len(by),'evidence_tasks':len(evidence_tasks),'matched':len(matched),'common':len(common),'single':len(by)-len(common)}
 
 def evidence_index():
     index=defaultdict(set)
     for r in records('visual_evidence'):
+        if r.get('reviewer') not in ('A01','A02'): continue
         cat=str(r.get('category', '')).upper()
         if cat in CATEGORIES and _anomaly(r):
             index[str(r.get('task_id'))].add(cat)

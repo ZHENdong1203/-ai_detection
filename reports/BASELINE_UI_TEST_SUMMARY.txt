@@ -1,0 +1,8 @@
+Unified Baseline result UI — offline regression
+- Full project suite: 63 tests passed (58 prior + 5 new UI/detail regressions).
+- Re-ran 12 targeted UI and enhancement tests after final reporting-only refinements; all passed.
+- Fake Streamlit recorder verified identical metric names, values, confusion matrix, tables and download actions for the same predictions on direct/enhanced configs.
+- Verified incomplete/empty runs, full denominator and coverage, no modification of saved results, missing image files, saved enhancement history selection with/without an active manifest, and input-mode filtering.
+- Existing enhancement inference, shared checkpoint, V8 and ablation regression tests passed using mocked API calls.
+- Python compileall completed for entire project source.
+- requests/bs4/tqdm/openai were not installed; import-only stubs were used in the full offline regression. Streamlit is not installed, so the UI was checked with a recorder and not rendered in a live browser on Windows. No actual model calls were performed.

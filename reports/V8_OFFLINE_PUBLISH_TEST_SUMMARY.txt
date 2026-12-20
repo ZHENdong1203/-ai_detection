@@ -1,0 +1,9 @@
+V8 cached-only publication — offline regression
+- Full suite: 72 tests passed (68 previous + 4 new recovery tests). Existing Dataset B test also covers recovering the original frozen-model predictions without fitting or API calls.
+- Verified stage-only recovery with identical prediction rows, all V8 and V7 control traces, original historical report and existing Direct baseline files preserved.
+- Verified complete cached steps can finish fusion even when bundle, report, model, status and every final output are missing.
+- Verified missing cached step fails without calling baseline/LLM/tool producers, creating partial predictions or changing original evidence status.
+- Verified recovery after historical Direct baseline source folder deletion; the exact cached original baseline records are hash-checked.
+- Verified offline recovery does not access the current .env model settings. Successful publication writes a separate 0-call audit record.
+- After final empty-result-directory safeguard, targeted recovery test passed again; compileall completed.
+- External unavailable modules were stubbed for import-only offline regressions. Provider APIs were mocked. No actual local Windows Streamlit GUI or user's original V8 files were inspected/tested.

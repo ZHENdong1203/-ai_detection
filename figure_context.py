@@ -79,3 +79,25 @@ def extract_context(doc, number, caption='', max_chars=6500):
             'figure_references':chosen,'reference_count':len(refs),
             'context_status':'matched' if refs else 'no_explicit_reference',
             'context_extractor_version':'figure_aware_v2'}
+
+
+def figure_page_context(doc, page_number, max_chars=4000):
+    """Explicit fallback: genuine text from the figure's physical PDF page.
+    It is page-local context, NOT an asserted figure reference or generated summary.
+    """
+    if not page_number or not 1 <= int(page_number) <= len(doc):
+        return ''
+    page_number = int(page_number)
+    blocks = paragraphs(doc)
+    chosen = []
+    # Prefer the figure page. Adjacent pages are used only when it has no usable body text.
+    for pages in ((page_number,), tuple(p for p in (page_number-1,page_number+1) if 1<=p<=len(doc))):
+        for b in blocks:
+            t=b['text']
+            if b['page'] not in pages or CAP.match(t) or len(t)<90 or len(t.split())<15:
+                continue
+            if not re.search(r'[.!?;:]',t):
+                continue
+            chosen.append(f"[Page {b['page']}] {t}")
+        if chosen: break
+    return '\n\n'.join(chosen)[:max_chars]

@@ -1,0 +1,7 @@
+Partner baseline integration — offline regression
+- 58 tests passed in the full project offline regression (51 original tests + 7 new integration tests).
+- External modules requests, bs4, tqdm and openai were unavailable in this environment; import-only stubs were supplied for offline tests. No network requests allowed by stubs. Tests use mocked VLM calls; actual API performance is not assessed.
+- V8 migration/real output schema compatibility tested: old nested checkpoint moved back to flat path on same-ID resume; no additional API/tool calls; unified comparison included actual V8/V7 pipeline output, generated with mocked API.
+- Seven enhancement tests reconfirmed after reporting changes: all passed. Verifies 9 variants + 2 direct controls; 44 unique model calls for 4 synthetic images instead of repeated per-variant calls; 0 new model calls on same ID resume; exact votes and ensemble rules; frozen manifest checks; text input isolation; historical direct reuse; budget pause/resume; unknown usage acknowledgment; tampered checkpoint and image rejection; mock API request body; Windows path budget.
+- Python compileall completed for entire source tree.
+- Streamlit, actual Windows filesystem and real model providers are not available here; no end-to-end GUI or real performance measurement was performed.

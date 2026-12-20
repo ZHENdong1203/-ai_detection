@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 from PIL import Image
 import streamlit as st
 import pipeline as core
+from sample_text import inherited_generation, source_text, with_pdf_context, backfill_generations, present
 import inspect
 import importlib
 
@@ -68,8 +69,8 @@ def image_details(selected, key):
         with st.expander('生成 Prompt'):st.write(generation.get('prompt',''))
     if row['year'] <= 2023:
         comparison_panel(row, key+'_detail')
-    metadata=dict(row)
-    if generation:metadata['generation']=generation
+    metadata={**row,**source_text(with_pdf_context(row,papers,core.ROOT))}
+    if generation:metadata['generation']=inherited_generation(with_pdf_context(row,papers,core.ROOT),generation)
     st.download_button('下载此图片的元数据',json.dumps(metadata,ensure_ascii=False,indent=2),cid+'.json','application/json',key=key+'_metadata')
 
 
@@ -123,6 +124,8 @@ def comparison_panel(row, key):
     from generation_engine import PROVIDERS, MODES
     cid = row['candidate_id']
     found = latest_generation_map(cid)
+    source_row=with_pdf_context(row,papers,core.ROOT)
+    found={k:inherited_generation(source_row,g) for k,g in found.items()}
     st.markdown('### 原图与 12 组 AI 生图对比')
     st.caption(f'已生成 {len(found)}/12 组。未生成的组合会显示占位提示；每组可查看 Prompt 和下载图片。')
     with st.container(border=True):
@@ -134,7 +137,7 @@ def comparison_panel(row, key):
             st.markdown('**Caption**')
             st.write(row.get('caption') or '暂无')
             with st.expander('Context · 论文方法上下文', expanded=True):
-                st.write(row.get('method_context') or '暂无')
+                st.write(source_text(source_row)['context'] or '暂无')
             st.caption(f"{row.get('venue','')} · {row.get('year','')} · Figure {row.get('figure_no','')}")
     labels = {'gpt':'GPT', 'qwen':'Qwen', 'volcengine':'火山引擎 Seedream'}
     for provider in PROVIDERS:
@@ -150,11 +153,17 @@ def comparison_panel(row, key):
                         st.info('尚未生成')
                         continue
                     show_image(g['generated_path'])
+                    with st.expander('Caption / Context'):
+                        st.write(g.get('caption') or '原论文 Caption 缺失')
+                        st.write(g.get('context') or '原论文 Context 缺失')
                     with st.expander('查看完整 Prompt'):
                         st.code(g.get('prompt') or '未记录 Prompt', language=None)
                         if g.get('granularity'):
                             st.caption('粒度参数：' + json.dumps(g['granularity'], ensure_ascii=False))
                     path = core.ROOT / g['generated_path']
+                    st.download_button('下载图片元数据 JSON', json.dumps(g,ensure_ascii=False,indent=2),
+                                       file_name=path.stem+'.json',mime='application/json',
+                                       key=f'{key}_{cid}_{provider}_{mode}_metadata',use_container_width=True)
                     st.download_button('下载图片', path.read_bytes(), file_name=path.name,
                                        mime='image/png', key=f'{key}_{cid}_{provider}_{mode}_png',
                                        use_container_width=True)
@@ -180,15 +189,12 @@ def run_job(args):
 
 
 papers, candidates, reviews, generations = records()
-page = st.sidebar.radio('工作区', ['数据概览', 'AI 图入口 · 2023 年及以前', 'AI 图检测 Benchmark', '增强方法实验对比'])
+page = st.sidebar.radio('工作区', ['数据概览', 'AI 图入口 · 2023 年及以前', 'AI 图检测 Benchmark'])
 st.sidebar.caption('仅处理 2023 年及以前的论文；原图用于 AI 生成参考，不自动认定为人工绘制。')
 if st.sidebar.button('刷新数据', use_container_width=True):
     st.rerun()
 
-if page == '增强方法实验对比':
-    from detection.enhancement_comparison_ui import render as render_comparison
-    render_comparison()
-elif page == 'AI 图检测 Benchmark':
+if page == 'AI 图检测 Benchmark':
     from detection.ui import render as render_detection
     render_detection()
 elif page == '数据概览':
@@ -218,6 +224,15 @@ elif page == '数据概览':
     st.dataframe(table,hide_index=True,use_container_width=True)
     if table:st.bar_chart({str(row['年份']):row['AI生成图片'] for row in table})
     st.download_button('下载统计 JSON',json.dumps(table,ensure_ascii=False,indent=2),'statistics.json','application/json')
+    st.caption('历史 AI 生图文本可从对应原论文继承。不会重新生成图片。更新前请停止其他生成任务。')
+    if st.button('补齐历史 AI 生成记录的 Caption / Context'):
+        try:
+            report=backfill_generations(core.ROOT)
+            st.success(f"已更新 {report['updated']} 条生成记录；文本完整 {report['complete']}/{report['total']}，仍缺失 {report['missing']}。")
+            st.caption(f"已写入 {report['sidecars_written']} 个图片元数据 JSON。")
+            if report['sidecar_errors']:st.dataframe(report['sidecar_errors'],use_container_width=True)
+            if report['backup']: st.caption('原记录备份：'+report['backup'])
+        except Exception as exc:st.error(str(exc))
     if st.button('导出已审核数据集'):
         from entrypoints import export_groups
         export_groups()

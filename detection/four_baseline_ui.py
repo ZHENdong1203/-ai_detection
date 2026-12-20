@@ -1,5 +1,6 @@
 """Four-baseline paired analysis and rigorous two-stage human annotation UI."""
 import uuid
+import json
 from pathlib import Path
 import streamlit as st
 from .benchmark import OUT
@@ -99,7 +100,12 @@ def _save_reasoning_review(task, reviewer, slot):
 def render():
     st.subheader('四 Baseline 联合分析与双人盲标')
     st.caption('先分析同一批图片的四组预测，再对同一张图片独立盲标；模型预测、来源标签和抽样类别在盲标阶段隐藏。')
-    names = list_runs()
+    names=[]
+    for n in list_runs():
+        cp=OUT/'runs'/n/'config.json'
+        try:
+            if not cp.exists() or json.loads(cp.read_text(encoding='utf-8-sig')).get('method','baseline')=='baseline':names.append(n)
+        except (OSError,ValueError):continue
     if not names:
         st.info('请先将四组实验的 predictions.jsonl 放入 data/detection/runs/<实验名>/。')
         return
@@ -125,6 +131,7 @@ def render():
         return
     with st.expander('研究人员：联合分析指标与抽样审计（请勿向盲标者展示）'):
         st.json(result['audit'])
+        st.caption('四组指标基于同一共同有效样本；历史无哈希结果仅供描述性参考。')
         st.dataframe(result['scores'], use_container_width=True, hide_index=True)
         st.dataframe(result['transitions'], use_container_width=True, hide_index=True)
         st.download_button('下载含真实抽样类别的研究人员清单', to_csv(result['samples']), 'annotation_samples_RESEARCHER_ONLY.csv')

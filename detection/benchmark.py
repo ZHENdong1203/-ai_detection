@@ -2,6 +2,7 @@
 import hashlib, json, random
 from pathlib import Path
 from collections import Counter
+from sample_text import source_text, with_pdf_context, present
 
 ROOT=Path(__file__).resolve().parents[1]
 DATA=ROOT/'data'
@@ -38,6 +39,7 @@ def stable_id(*parts):
 
 def build_a(allow_unverified_human=False):
     candidates={r['candidate_id']:r for r in read_jsonl(DATA/'candidates.jsonl') if r.get('candidate_id')}
+    papers={r['paper_id']:r for r in read_jsonl(DATA/'papers.jsonl') if r.get('paper_id')}
     reviews={r['candidate_id']:r for r in read_jsonl(DATA/'reviews.jsonl') if r.get('candidate_id')}
     generations={}
     for g in read_jsonl(DATA/'generations.jsonl'):
@@ -53,6 +55,12 @@ def build_a(allow_unverified_human=False):
         if year>2023:continue
         orig=resolve_image(c.get('image_path'))
         if orig is None:excluded['missing_original']+=1;continue
+        c=with_pdf_context(c,papers,ROOT)
+        text=source_text(c)
+        if not present(text['context']):
+            # Only accept a unique original-paper snapshot from the same candidate and paper.
+            snapshots={g['context'] for (gcid,_,_),g in generations.items() if gcid==cid and g.get('paper_id')==c.get('paper_id') and present(g.get('context'))}
+            if len(snapshots)==1: text['context']=snapshots.pop()
         provenance=c.get('source_label')
         human_ok=provenance=='high_confidence_human'
         # A paper figure is NOT necessarily a verified human-authored image.
@@ -62,7 +70,7 @@ def build_a(allow_unverified_human=False):
               'label_basis':'high_confidence_human' if human_ok else 'paper_original_proxy_unverified',
               'candidate_id':cid,'paper_id':c.get('paper_id') or cid,'image_path':str(orig),
               'venue':c.get('venue'),'year':year,'figure_no':c.get('figure_no'),
-              'caption':c.get('caption',''),'context':c.get('figure_context') or c.get('method_context',''),
+              'caption':text['caption'],'context':text['context'],
               'generator':None,'mode':None})
         else:excluded['unverified_human']+=1
         for (gcid,provider,mode),g in sorted(generations.items()):
@@ -72,7 +80,7 @@ def build_a(allow_unverified_human=False):
               'label_basis':'generated_by_pipeline','candidate_id':cid,
               'paper_id':c.get('paper_id') or cid,'image_path':str(p),
               'venue':c.get('venue'),'year':year,'figure_no':c.get('figure_no'),
-              'caption':c.get('caption',''),'context':c.get('figure_context') or c.get('method_context',''),
+              'caption':text['caption'],'context':text['context'],
               'generator':provider,'mode':mode,'prompt':g.get('prompt','')})
     write_jsonl(OUT/'dataset_a.jsonl',items)
     return items,dict(excluded)
@@ -109,22 +117,64 @@ def all_a_development(items):
     return result
 
 
+SAMPLING_VERSION = 'balanced_stratified_v1'
+
+
+def stratum(row):
+    return (str(row.get('generator') or 'unknown'), str(row.get('mode') or 'unknown'))
+
+
 def select_samples(items,split='dev',balanced=True,seed=42,max_papers=0):
-    rows=[r for r in items if r.get('split', 'dev')==split]
+    """One AI per paired source figure; deterministic constrained stratification.
+
+    Paper cap is applied before stratification. Joint strata are balanced first,
+    then generator and mode marginals. Missing variants are never fabricated.
+    """
+    rows=sorted((r for r in items if r.get('split','dev')==split),key=lambda r:str(r['image_id']))
     groups={}
     for r in rows:groups.setdefault(str(r['paper_id']),[]).append(r)
     paper_ids=sorted(groups)
     if max_papers and len(paper_ids)>max_papers:
-        rng=random.Random(seed);paper_ids=sorted(rng.sample(paper_ids,max_papers))
+        paper_ids=sorted(random.Random(seed).sample(paper_ids,max_papers))
     rows=[r for pid in paper_ids for r in groups[pid]]
     if not balanced:return rows
-    # Balanced at source figure level: one deterministic AI variant per Human figure.
     by_candidate={}
-    for r in rows:by_candidate.setdefault(r['candidate_id'],[]).append(r)
-    result=[]
+    for r in rows:
+        if r.get('candidate_id') is not None:
+            by_candidate.setdefault(str(r['candidate_id']),[]).append(r)
+    pairs=[]
     for cid,records in sorted(by_candidate.items()):
         humans=[r for r in records if r['label']==0]
-        ais=sorted((r for r in records if r['label']==1),key=lambda x:(str(x.get('generator')),str(x.get('mode'))))
-        if not humans or not ais:continue
-        rng=random.Random(stable_id(seed,cid));result.extend([humans[0],rng.choice(ais)])
+        options={}
+        for r in records:
+            if r['label']==1:options.setdefault(stratum(r),[]).append(r)
+        if humans and options:pairs.append((cid,humans[0],options))
+    # Assign constrained figures first; seeded tie-breaking is order-independent.
+    pairs.sort(key=lambda p:(len(p[2]),stable_id(seed,p[0])))
+    joint,gen,mode=Counter(),Counter(),Counter()
+    chosen={}
+    def cost(k):return (joint[k],gen[k[0]]+mode[k[1]])
+    def adjust(k,d):
+        joint[k]+=d;gen[k[0]]+=d;mode[k[1]]+=d
+    for cid,h,options in pairs:
+        k=min(options,key=lambda k:(cost(k),stable_id(seed,cid,*k)))
+        chosen[cid]=k;adjust(k,1)
+    # Local improvement of joint squared counts, then marginal squared counts.
+    # Strict improvement prevents cycles; bounded passes keep runtime predictable.
+    for _ in range(10):
+        changed=False
+        for cid,h,options in pairs:
+            old=chosen[cid];adjust(old,-1)
+            new=min(options,key=lambda k:(cost(k),stable_id(seed,cid,*k)))
+            if cost(new)<cost(old):chosen[cid]=new;changed=True
+            adjust(chosen[cid],1)
+        if not changed:break
+    result=[]
+    for cid,h,options in sorted(pairs):
+        ai=min(options[chosen[cid]],key=lambda r:stable_id(seed,cid,r['image_id']))
+        result.extend([h,ai])
     return result
+
+
+def sample_fingerprint(rows):
+    return stable_id(*sorted(str(r['image_id']) for r in rows))[:10]

@@ -1,0 +1,6 @@
+Agent result discovery — offline regression
+- 68 full project tests passed (63 previous + 5 new result catalog tests).
+- Actual V8 pipeline integration with mocked providers verified Full and V7 control discovery, Direct Baseline exclusion, all expected prediction files and completed evidence state.
+- New tests verify the short V8 ID from the screenshot, config-first recognition despite absent trace, newest-save ordering, legacy trace after the first three records, explicit incomplete state when only V8 checkpoints/report exist, and read-only behavior.
+- Five focused tests rerun after adding original resume configuration and display-only safeguards; all passed. Python compileall succeeded.
+- External dependency imports mocked for offline regression. No live Streamlit/Windows browser or actual model API call was available. The user's local V8 prediction files have not been inspected.

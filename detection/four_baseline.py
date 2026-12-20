@@ -3,6 +3,7 @@ import csv, io, json, random
 from collections import Counter, defaultdict
 from pathlib import Path
 from .error_analysis import classify
+from .paired_evaluation import audit as pair_audit
 
 SLOTS=('gpt_image','gpt_context','qwen_image','qwen_context')
 
@@ -27,13 +28,20 @@ def metrics(rows):
 
 def analyze(paths,seed=42,n_samples=250):
     runs={slot:load_predictions(paths[slot]) for slot in SLOTS}
+    configs={}
+    for slot,path in paths.items():
+        cp=Path(path).parent/'config.json'
+        if cp.exists():
+            configs[slot]=json.loads(cp.read_text(encoding='utf-8'))
+            if configs[slot].get('method','baseline')!='baseline':raise ValueError('四组基础 Baseline 分析仅接受 Direct 结果；增强方法请使用增强 Baseline 对比页面。')
+    pairing=pair_audit({s:list(v.values()) for s,v in runs.items()},configs)
     common=set.intersection(*(set(x) for x in runs.values()))
-    mismatches=[]; paired=[]
+    mismatches=[]; paired=[];paired_ids=set(pairing['common'])
     for key in sorted(common):
         rs=[runs[s][key] for s in SLOTS]
         if len({str(r.get('label')) for r in rs})!=1 or len({str(r.get('candidate_id')) for r in rs})!=1:
             mismatches.append(key);continue
-        if not all(r.get('status')=='ok' and r.get('prediction') in (0,1) and r.get('label') in (0,1) for r in rs):continue
+        if key not in paired_ids:continue
         row={k:rs[0].get(k,'') for k in ('image_id','candidate_id','paper_id','image_path','label','generator','mode','caption','context')}
         for slot,r in zip(SLOTS,rs):
             row[slot+'_prediction']=r['prediction'];row[slot+'_error']=classify(r)
@@ -46,13 +54,13 @@ def analyze(paths,seed=42,n_samples=250):
         row['qwen_context_change']=change(row,'qwen_image','qwen_context')
         row['model_disagreement']=int(any(row[a+'_prediction']!=row[b+'_prediction'] for a,b in [('gpt_image','qwen_image'),('gpt_context','qwen_context')]))
         paired.append(row)
-    scores=[dict(baseline=s,**metrics(list(runs[s].values()))) for s in SLOTS]
+    scores=[dict(baseline=s,**metrics([runs[s][r['image_id']] for r in paired])) for s in SLOTS]
     group=[]
     for s in SLOTS:
         for dim in ('generator','mode'):
-            vals=sorted({str(r.get(dim) or 'Human') for r in runs[s].values() if r.get('label')==1})
+            vals=sorted({str(r.get(dim) or 'Human') for r in (runs[s][i['image_id']] for i in paired) if r.get('label')==1})
             for v in vals:
-                rr=[r for r in runs[s].values() if r.get('label')==1 and str(r.get(dim) or 'Human')==v]
+                rr=[r for r in (runs[s][i['image_id']] for i in paired) if r.get('label')==1 and str(r.get(dim) or 'Human')==v]
                 group.append(dict(baseline=s,dimension=dim,value=v,**metrics(rr)))
     transitions=[]
     for model in ('gpt','qwen'):
@@ -60,7 +68,7 @@ def analyze(paths,seed=42,n_samples=250):
         for state in ('corrected','regressed','unchanged_correct','unchanged_wrong'):
             transitions.append(dict(model=model,transition=state,n=count[state]))
     samples=sample_annotation(paired,seed,n_samples)
-    audit={'total_ids_by_run':{s:len(runs[s]) for s in SLOTS},'common_ids':len(common),'paired_valid':len(paired),'label_or_candidate_mismatch':mismatches[:100], 'mismatch_count':len(mismatches),'excluded_common':len(common)-len(paired)-len(mismatches)}
+    audit={'total_ids_by_run':{s:len(runs[s]) for s in SLOTS},'common_ids':len(common),'paired_valid':len(paired),'label_or_candidate_mismatch':mismatches[:100], 'mismatch_count':len(mismatches),'excluded_common':len(common)-len(paired)-len(mismatches),'shared_frozen_set':pairing['shared'],'hash_conflicts':pairing['hash_conflicts'],'unverified_hashes':pairing['unverified'],'full_sample':pairing['full']}
     return {'paired':paired,'scores':scores,'groups':group,'transitions':transitions,'samples':samples,'audit':audit}
 
 def change(r,a,b):

@@ -231,39 +231,49 @@ def generation_prompt(r):
 def generate(limit,model,delay,candidate_ids=None,mode='image_basic',granularity=None,force=False):
     from dotenv import load_dotenv
     from generation_engine import MODES, PROVIDERS, make_prompt, render
+    from sample_text import with_pdf_context, inherited_generation, source_text, write_image_metadata
     from datetime import datetime, timezone
     load_dotenv(ROOT/'.env',encoding='utf-8-sig')
     if model not in PROVIDERS: raise ValueError('Model provider must be gpt, qwen, or volcengine')
     if mode not in MODES: raise ValueError('Invalid generation mode')
     rows=unique_rows(CANDIDATES,'candidate_id')
+    papers=unique_rows(MANIFEST,'paper_id')
     approved={k:v for k,v in unique_rows(REVIEWS,'candidate_id').items() if v.get('approved') is True}
     done={(g['candidate_id'],g.get('provider',g.get('model')),g.get('mode','legacy')) for g in read_jsonl(GENERATIONS) if g.get('status')=='ok'}
     ids=candidate_ids if candidate_ids is not None else list(approved)
     todo=[rows[k] for k in ids if k in rows and rows[k]['year'] <= 2023 and (force or (k,model,mode) not in done)]
     if limit: todo=todo[:limit]
     for r in tqdm(todo,desc='Generating'):
+        r=with_pdf_context(r,papers,ROOT)
         cid=r['candidate_id'];prompt='';timestamp=datetime.now(timezone.utc).isoformat()
         try:
-            prompt=make_prompt(r,ROOT/r['image_path'],mode,granularity)
+            text=source_text(r)
+            prompt=make_prompt({**r,**text,'method_context':text['context']},ROOT/r['image_path'],mode,granularity)
             raw,actual_model=render(model,prompt)
             output=DATA/'generated'/model/mode/f'{cid}_{int(time.time()*1000)}.png'
             output.parent.mkdir(parents=True,exist_ok=True)
             Image.open(io.BytesIO(raw)).convert('RGB').save(output)
-            write_jsonl(GENERATIONS,{'candidate_id':cid,'model':actual_model,'provider':model,'mode':mode,'input_mode':'text_only_generation','prompt':prompt,'granularity':granularity,'generated_path':str(output.relative_to(ROOT)),'status':'ok','generated_at_utc':timestamp})
+            record=inherited_generation(r,{'candidate_id':cid,'model':actual_model,'provider':model,'mode':mode,'input_mode':'text_only_generation','prompt':prompt,'granularity':granularity,'generated_path':str(output.relative_to(ROOT)),'status':'ok','generated_at_utc':timestamp})
+            write_jsonl(GENERATIONS,record)
+            try:write_image_metadata(record,ROOT)
+            except (OSError,ValueError) as exc:print('Image metadata sidecar failed:',cid,exc)
         except Exception as e:
             write_jsonl(GENERATIONS,{'candidate_id':cid,'model':model,'provider':model,'mode':mode,'prompt':prompt,'status':'error','error':str(e)[:1500],'generated_at_utc':timestamp})
             print('Generation failed:',cid,str(e)[:300])
         time.sleep(delay)
 
 def export():
+    from sample_text import source_text, with_pdf_context
+    papers=unique_rows(MANIFEST,'paper_id')
     candidates=unique_rows(CANDIDATES,'candidate_id');reviews=unique_rows(REVIEWS,'candidate_id')
     out=DATA/'dataset.jsonl';n=0
     with out.open('w',encoding='utf-8') as f:
         for g in read_jsonl(GENERATIONS):
             cid=g['candidate_id']
             if g.get('status')!='ok' or not reviews.get(cid,{}).get('approved') or cid not in candidates:continue
-            c=candidates[cid]
-            row={'pair_id':f'{cid}_{g["model"]}','paper_id':c['paper_id'],'venue':c['venue'],'year':c['year'],'title':c['title'],'paper_url':c['paper_url'],'figure_no':c['figure_no'],'caption':c['caption'],'method_context':c['method_context'],'original_image':c['image_path'],'original_provenance':c['source_label'],'generated_image':g['generated_path'],'generator':g['model'],'provider':g.get('provider',g['model']),'mode':g.get('mode','legacy'),'prompt':g['prompt'],'input_mode':g['input_mode'],'generated_label':1,'original_human_label':0 if c['source_label']=='high_confidence_human' else None,'review_note':reviews[cid].get('note','')}
+            c=with_pdf_context(candidates[cid],papers,ROOT)
+            text=source_text(c)
+            row={'pair_id':f'{cid}_{g["model"]}','paper_id':c['paper_id'],'venue':c['venue'],'year':c['year'],'title':c['title'],'paper_url':c['paper_url'],'figure_no':c['figure_no'],'caption':text['caption'],'context':text['context'],'context_source':text['context_source'],'method_context':c.get('method_context',''),'original_image':c['image_path'],'original_provenance':c['source_label'],'generated_image':g['generated_path'],'generator':g['model'],'provider':g.get('provider',g['model']),'mode':g.get('mode','legacy'),'prompt':g['prompt'],'input_mode':g['input_mode'],'generated_label':1,'original_human_label':0 if c['source_label']=='high_confidence_human' else None,'review_note':reviews[cid].get('note','')}
             f.write(json.dumps(row,ensure_ascii=False)+'\n');n+=1
     print('Exported pairs:',n,'to',out)
 
@@ -272,8 +282,11 @@ if __name__=='__main__':
     a=sub.add_parser('crawl');a.add_argument('--years',nargs='+',type=int,default=[2021,2022,2023]);a.add_argument('--limit',type=int,default=20);a.add_argument('--delay',type=float,default=1.5)
     a=sub.add_parser('extract');a.add_argument('--max-papers',type=int,default=0);a.add_argument('--dpi',type=int,default=200)
     a=sub.add_parser('generate');a.add_argument('--limit',type=int,default=5);a.add_argument('--model',default=os.getenv('OPENAI_IMAGE_MODEL','gpt-image-1'));a.add_argument('--delay',type=float,default=1.0);a.add_argument('--mode',default='image_basic');a.add_argument('--force',action='store_true')
-    sub.add_parser('export');args=parser.parse_args()
+    sub.add_parser('export');sub.add_parser('backfill-text');args=parser.parse_args()
     if args.cmd=='crawl':crawl(args.years,args.limit,args.delay)
     elif args.cmd=='extract':extract(args.max_papers,args.dpi)
     elif args.cmd=='generate':generate(args.limit,args.model,args.delay,mode=args.mode,force=args.force)
     elif args.cmd=='export':export()
+    elif args.cmd=='backfill-text':
+        from sample_text import backfill_generations
+        print(json.dumps(backfill_generations(ROOT),ensure_ascii=False,indent=2))

@@ -1,3 +1,7 @@
+> 最新默认 Agent 已升级为 V8.1。请先阅读 [V8.1 操作与方法指南](V81_AGENT_GUIDE.md)。历史 V8 代码和结果保留；下方旧说明供追溯。
+
+> 当前默认检测工作台已简化为 Baseline 实验、V8 Agent 实验、消融实验。运行及历史结果迁移请以 [简化实验工作台指南](SIMPLE_EXPERIMENT_GUIDE.md) 为准；以下旧版说明供研究追溯。
+
 # ArchDiagram Dataset Builder — CVPR 人工/AI 架构图配对数据集
 
 本项目提供 **CVF 论文抓取 → PDF 架构图候选裁剪 → Streamlit 人工审核 → OpenAI 图像编辑重绘 → JSONL 导出** 的可运行起点。
@@ -155,3 +159,44 @@ ICLR 官网模式不调用 OpenReview API；PDF 不可用时按标题匹配 arXi
 在 `.env` 设置 `QWEN_API_KEY`、`QWEN_BASE_URL`（服务提供的 OpenAI 兼容接口地址）、`QWEN_MODEL`（支持图像的 Qwen 视觉模型）。网页侧栏选择“Qwen 单模型评估”，创建快照后运行。可先每类测试 2 张，再用全部 61+61 张创建新快照。
 
 结果在 `data/evaluations/<时间>/`，包含固定提示词、预处理配置、样本及图片哈希、原始回答和预测。运行中断可继续，已记录结果不重复调用。失败记录不会自动重试；可新建评估重新运行。密钥不保存到报告。准确率仅统计有效回答，需同时报告覆盖率；网页展示混淆矩阵、各类 precision/recall/F1、逐图误判理由及会议/年份诊断。模型置信度未经校准，理由仅供分析。两类绑定不同年份，且图片源有风格差异，不能把这些数据上的准确率解释为通用 AI 检测能力。
+
+### 评估模式
+Dataset A 可选开发探索，允许聚合 Profile 来源重叠，结果不得用于独立泛化声明。Dataset B 仅支持严格评估。严格检查依赖真实且跨数据集统一的图片及论文 ID；旧 Profile 来源完整性需人工核实。新实验 ID 包含 Profile 和评估模式，旧实验可用于对比，但旧配置不能直接续跑。保留 data 目录。
+
+## Multi-Agent V5
+选择 Prompt 版本 five_role_v5，复用开发集样本，使用新的实验 ID。先关闭人工证据，GPT image_only full，阈值 0.5；再启用相同 Profile。离线评分分析可扫描阈值，独立测试前冻结阈值。V4 历史结果可查看，旧配置续跑可能因新增哈希字段需要新 ID。V5 使用 flat_fill_v2，故 preprocess_v2 与 full 相同，不应作为独立消融。人工模式卡为预设检查知识，由 Profile 共识优先级选择，并非自动从自由文本学习。多图输入需要模型端点支持。开发探索结果不代表独立泛化。
+
+## V6
+保留 V4/V5，新增相对证据等级、部分证据、显式拒判、历史 V5 full 重放、20 张开发试运行、每20张健康暂停、论文分组离线融合。重放须选择原实验相同配置，使用新实验 ID；本地图片路径须可访问。拒判不计入旧版二分类指标，请同时报告 coverage（metrics.json）及拒判数。健康暂停后请检查结果，不要直接作为完整实验。XGBoost 可选安装 `pip install xgboost`。离线融合仅为开发集 OOF，不是独立测试。未验证真实 API。
+
+## 统一实验样本集（新版）
+Baseline / Multi-Agent / 消融实验必须复用同一冻结样本集。默认 80 Human + 80 AI，seed 42；通过「统一实验样本集」页面创建及激活。详细迁移、历史缓存、评估口径与测试请见 [SHARED_SAMPLE_GUIDE.md](SHARED_SAMPLE_GUIDE.md)。
+
+## V7 工具增强量化证据融合（原 Agent 架构升级）
+- 完整启动与复现实验流程见 [V7_GUIDE.md](V7_GUIDE.md)。
+- **原菜单「AI 图检测 Benchmark → Multi-Agent 检测」默认使用 V8；V7 仍可在架构选项中选择。** 不再存在独立 V7 页面，不需要手动执行融合/训练。
+- 选择原来冻结的样本集、GPT 或 Qwen、V7，并在原布局选择 Image Only 或 Image + Caption + Context，然后点击开始运行；默认重新调用视觉模型，每张正常一次，自动提取工具特征、分组 OOF、保存同次原始 Baseline 以及 A 冻结模型。Dataset B 只能使用输入模式及其他配置完全匹配的冻结 A 模型。Caption-Context 模式会校验文本与历史记录一致；不允许跨输入模式复用缓存/Baseline/冻结模型。
+- 原 Multi-Agent 消融实验批量运行共用一次证据采集；旧 V4/V5/V6 保留为历史对照。
+- 零 API 复现旧日志（非必要步骤）：`python reproduce_v7.py --zip "<历史运行 ZIP>" --out reports/reproduced`。
+- reports/ 附带此前实际复现的 GPT/Qwen Image Only Dataset A 五折 OOF 报告；它们不是本次新鲜 API 运行结果，也不能替代独立 Dataset B。
+
+### 历史 160 张冻结样本的 Caption / Context 补齐
+
+保留原项目的 data 和 .env，详见 [CAPTION_CONTEXT_GUIDE.md](CAPTION_CONTEXT_GUIDE.md)。在数据概览可修复历史 AI 图片的文本元数据，在「统一实验样本集」可恢复历史 160 张并补齐缺失原论文上下文，不重新抽样、不重新生图。
+
+### V8 自适应证据驱动 Visual Agent（默认）
+
+在原「Multi-Agent 检测」和「Multi-Agent 消融实验」选择 V8。完整方法由感知、模型工具规划、实际追加工具、按需反思、V7 锚点及有界融合构成；保留两种输入模式、GPT/Qwen、V7 及历史架构、原 160 张冻结清单。点击批量消融可自动输出原始 Baseline、V7、固定工具、w/o Planning、w/o Reflection、Full V8，详见 [V8_AGENT_GUIDE.md](V8_AGENT_GUIDE.md)。
+
+## V8 + 伙伴增强 Baseline（本次合并）
+
+检测模块新增 **增强 Baseline 与对比**：GPT/Qwen Ensemble（OR、AND、等权、0.7/0.3 加权）、Self-Consistency（SC-1/3/5）、Multi-Step 和 Single VLM Structured，统一使用冻结样本清单。支持 Image-only、Caption-Context、可复用 Direct 结果、去重步骤断点续跑、全样本和共同有效样本比较以及 CSV 导出。原 V8 Agent 与批量消融保持不变；V8 checkpoint 路径已扁平化并支持旧缓存迁移。完整操作见 [PARTNER_BASELINES_GUIDE.md](PARTNER_BASELINES_GUIDE.md)。
+
+### 统一 Baseline 结果展示
+Direct 与增强 Baseline 共用 `detection/baseline_result_ui.py`。在增强 Baseline 的“已保存的增强 Baseline 实验结果”选择方法即可看到同版式的指标卡、混淆矩阵、分组指标、错误图片与导出按钮；原来的汇总、调用成本和配对比较仍保留。不必重新跑已有实验。
+
+### Agent 历史结果发现修复
+Multi-Agent 检测按实验配置识别 V8/V7/历史架构，按预测保存时间倒序排列；已完成的 V8 可点击“查看已保存 V8 结果”直接定位，阶段证据未发布最终预测时明确提示缺失文件和续跑配置。
+
+### V8 双目录离线发布
+若 V8 历史证据目录 v8_agent_runs 已存在而 runs 中缺少最终预测，在 Multi-Agent 检测或消融页面展开“V8 历史批次 / 离线发布结果（0 API）”，选择原始 ID 并恢复预测。也可以执行 `python -m detection.v8_agent_experiment --run-id <原实验ID> --publish-saved`。完整已验证步骤缓存可在本地重建预测，缺失缓存时停止而不调用模型；历史完整结果不覆盖。

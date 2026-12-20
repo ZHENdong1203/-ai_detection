@@ -4,26 +4,58 @@ from pathlib import Path
 from collections import defaultdict
 from .benchmark import OUT,read_jsonl,write_jsonl
 from .baseline import detect,model_settings,PROMPT_VERSION,PROMPT_HASH
+from .sample_manager import require_frozen, validate_row_image
+from .paired_evaluation import ai_score, full_metrics, valid
 
 
-def run(samples,provider,input_mode,run_name,progress=None):
-    if not run_name or any(ch not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.' for ch in run_name):
+def reusable_rows(samples, config, folder):
+    """Only use execution-time hash and unchanged baseline input/config."""
+    result={}
+    expected={r['image_id']:r for r in samples}
+    for path in sorted((OUT/'runs').glob('*/config.json')):
+        if path.parent==folder:continue
+        try:
+            old=json.loads(path.read_text(encoding='utf-8'))
+            if old.get('method','baseline')!='baseline':continue
+            if any(old.get(k)!=config.get(k) for k in ('provider','model','input_mode','prompt_version','prompt_hash')):continue
+            for r in read_jsonl(path.parent/'predictions.jsonl'):
+                e=expected.get(str(r.get('image_id')))
+                if not e or not valid(r) or 'agent_trace' in r:continue
+                if not r.get('image_sha256') or r['image_sha256']!=e['image_sha256']:continue
+                if any(r.get(k) is not None and r.get(k)!=config.get(k) for k in ('provider','model','input_mode','prompt_version','prompt_hash')):continue
+                fields=('label','dataset','candidate_id','generator','mode') + (('caption','context') if config['input_mode']=='context_aware' else ())
+                if any(r.get(k)!=e.get(k) for k in fields):continue
+                result[e['image_id']]={**r,**e,'reused_from':path.parent.name}
+        except (OSError,ValueError,TypeError):continue
+    return result
+
+def run(samples,provider,input_mode,run_name,progress=None,reuse_history=True):
+    sid,samples=require_frozen(samples)
+    if not run_name or run_name in ('.','..') or any(ch not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.' for ch in run_name):
         raise ValueError('Run name must contain only letters, numbers, underscores, hyphens or periods')
     folder=OUT/'runs'/run_name;folder.mkdir(parents=True,exist_ok=True)
     predictions=folder/'predictions.jsonl'
-    config={'provider':provider,'input_mode':input_mode,'model':model_settings(provider)[2],
+    config={'method':'baseline','sample_set_id':sid,'provider':provider,'input_mode':input_mode,'model':model_settings(provider)[2],
             'image_ids':sorted(r['image_id'] for r in samples),
             'prompt_version':PROMPT_VERSION,'prompt_hash':PROMPT_HASH}
     config_path=folder/'config.json'
     if config_path.exists() and json.loads(config_path.read_text(encoding='utf-8'))!=config:
         raise ValueError('Existing run name has different settings or sample IDs. Choose a new run name.')
     config_path.write_text(json.dumps(config,ensure_ascii=False,indent=2),encoding='utf-8')
-    previous={r['image_id']:r for r in read_jsonl(predictions) if r.get('status')=='ok'}
+    expected={r['image_id']:r for r in samples}
+    previous={r['image_id']:r for r in read_jsonl(predictions) if valid(r) and r['image_id'] in expected and r.get('image_sha256')==expected[r['image_id']]['image_sha256'] and r.get('sample_set_id')==sid}
+    reused=reusable_rows(samples,config,folder) if reuse_history else {}
+    reused_count=0
     for i,sample in enumerate(samples):
         if sample['image_id'] not in previous:
             try:
-                t=time.monotonic();result=detect(sample,provider,input_mode)
-                row={**sample,**result,'status':'ok','latency_s':round(time.monotonic()-t,2)}
+                validate_row_image(sample)
+                if sample['image_id'] in reused:
+                    row=reused[sample['image_id']];reused_count+=1
+                else:
+                    t=time.monotonic();result=detect(sample,provider,input_mode)
+                    validate_row_image(sample)
+                    row={**sample,**result,'status':'ok','latency_s':round(time.monotonic()-t,2)}
                 previous[sample['image_id']]=row
             except Exception as exc:
                 row={**sample,'status':'error','error':str(exc)[:1000]}
@@ -31,6 +63,8 @@ def run(samples,provider,input_mode,run_name,progress=None):
         if progress:progress(i+1,len(samples))
     results=[previous[s['image_id']] for s in samples if s['image_id'] in previous]
     metrics=evaluate(results)
+    metrics['full_sample']=full_metrics(read_jsonl(predictions),samples)
+    metrics['reused_history']=reused_count
     (folder/'metrics.json').write_text(json.dumps(metrics,ensure_ascii=False,indent=2),encoding='utf-8')
     with (folder/'errors.csv').open('w',encoding='utf-8-sig',newline='') as f:
         writer=csv.DictWriter(f,fieldnames=['image_id','paper_id','candidate_id','label','prediction','generator','mode','reasoning','image_path'])
@@ -73,13 +107,8 @@ def evaluate(rows):
         macro_f1=round((f1+human_f1)/2,4) if f1 is not None and human_f1 is not None else None
         auc_pairs=[]
         for r in sub:
-            try:
-                conf=float(r['confidence'])
-                if not math.isfinite(conf) or not 0<=conf<=1:continue
-                # confidence refers to predicted class, NOT necessarily AI.
-                ai_score=conf if r['prediction']==1 else 1-conf
-                auc_pairs.append((ai_score,r['label']))
-            except (KeyError,TypeError,ValueError):continue
+            score=ai_score(r)
+            if score is not None:auc_pairs.append((score,r['label']))
         auc=_auc_rank(auc_pairs) if len(auc_pairs)==len(sub) else None
         return {'n':len(sub),'human':tn+fp,'ai':tp+fn,'accuracy':div(tp+tn,len(sub)),
                 'precision_ai':precision,'recall_ai':recall,'f1_ai':f1,

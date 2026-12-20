@@ -1,0 +1,9 @@
+36 targeted unit/integration regression tests passed:
+test_frozen_text, test_v7, test_v7_agent_integration,
+test_shared_sample_evaluation, test_heldout_modes.
+All provider calls mocked. Missing optional network packages requests/bs4/tqdm/openai
+were stubbed for the test process only; actual PDF fallback used PyMuPDF,
+real image metadata sidecars and filesystem SHA256 verification.
+Python source compilation passed. Streamlit UI was not launched;
+real historical image and PDF files were not part of the uploaded run ZIP.
+The reconstructed historical manifest independently matches its original content-addressed SHA256.

@@ -1,0 +1,11 @@
+V7 integrated dual-input Agent validation (Image Only and Caption-Context).
+Python 3.12.16 / numpy 2.3.5 / scikit-learn 1.8.0 / scipy 1.17.0.
+- compileall: success all Python files.
+- 9 Agent integration tests passed, including context-aware fresh batch, resume, mode-specific Baseline reuse, context text mismatch rejection, and frozen A/B input-mode isolation. Actual synthetic PNG files and frozen manifests; VLM and OpenCV extraction mocked.
+- 11 V7 unit tests passed, including context-aware single-image, historical replay text/hash validation, source isolation and feature whitelist.
+- 11 existing dependency-independent regression tests passed. Total: 31 tests passed.
+- Real uploaded history ZIP replay: previous Image Only reports are exactly equal to rerun JSON reports; GPT 0.5375 → 0.65625, Qwen 0.5 → 0.58125 (development OOF).
+- Both original Multi-Agent and ablation pages expose Image Only and Image + Caption + Context; no independent V7 page. The prior Image Only default run ID is preserved, Caption-Context gets distinct IDs.
+- Existing baseline Prompt/Caption/Context handling unchanged. Different input modes cannot reuse each other's scores, checkpoints, frozen models. Context text equality verified when reusing logs, and context feature bundles carry text hashes.
+- Context-aware integration and unit tests use synthetic images and mocked VLM/tool calls. No actual Caption-Context experimental results are supplied or claimed; raw image corpus, real API, OpenCV and Streamlit interactive UI are not available for full live testing in this environment. Two older test groups could not import in earlier regression due to missing requests/openai.
+- Independent Dataset B was not supplied; previous Image Only results remain exploratory Dataset A OOF.

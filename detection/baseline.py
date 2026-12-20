@@ -2,7 +2,6 @@
 import base64,io,json,os,re,time,hashlib
 from pathlib import Path
 from PIL import Image
-from openai import OpenAI
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parents[1]/'.env',encoding='utf-8-sig')
@@ -46,6 +45,7 @@ def parse_result(content):
 
 
 def detect(sample,provider='gpt',input_mode='image_only',max_retries=2):
+    from openai import OpenAI
     key,base,model=model_settings(provider)
     if not key:raise ValueError(f'Missing API key for {provider}')
     client=OpenAI(api_key=key,base_url=base,timeout=120,max_retries=0)
@@ -67,7 +67,7 @@ def detect(sample,provider='gpt',input_mode='image_only',max_retries=2):
             parsed.update({'raw_response':raw_response,'prompt_version':PROMPT_VERSION,'prompt_hash':PROMPT_HASH})
             usage=getattr(response,'usage',None)
             parsed.update({'provider':provider,'model':model,'input_mode':input_mode,
-              'prompt_tokens':getattr(usage,'prompt_tokens',None),'completion_tokens':getattr(usage,'completion_tokens',None)})
+              'prompt_tokens':getattr(usage,'prompt_tokens',None),'completion_tokens':getattr(usage,'completion_tokens',None),'api_calls':attempt+1})
             return parsed
         except Exception as exc:
             last=exc

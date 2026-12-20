@@ -1,0 +1,25 @@
+V8 release verification
+=======================
+51 tests passed in the targeted/full regression suite:
+test_v8_agent (10), test_frozen_text, test_v7, test_v7_agent_integration,
+test_shared_sample_evaluation, test_heldout_modes, test_evaluation,
+test_annotation_evidence_stats.
+Two additional smoke checks passed: shared V8 batch event dispatch and
+unified multi_agent_experiment V8 run dispatch.
+All Python modules compiled successfully.
+
+V8 tests verify real supplementary image tools (Pillow/NumPy/SciPy),
+a strict provider message wrapper with simulated responses, dynamic tool action
+selection and bounded reflection, independent ablation paths and cache sharing,
+V7 comparator parity on the identical grouped fold, no-evidence exact anchor,
+new/old input mode isolation and frozen-image hash verification, successful-step
+checkpoint resume, history migration, held-out Dataset B no-fitting/overlap
+rejection and frozen model integrity.
+Provider responses and the existing V7 OpenCV extraction were mocked for the
+agent integration tests. Some unavailable network dependencies (requests, bs4,
+tqdm, openai) were stubbed only in the regression test process; no stubs were
+added to the source or the runtime. Streamlit and OpenCV were unavailable in
+this environment, so no live Streamlit rendering or full original image
+benchmark run was performed. No real GPT/Qwen API requests were made.
+Historical source images and original PDFs are not included in the run ZIP.
+No V8 performance improvement claim is made until genuine paired experiments.

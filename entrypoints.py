@@ -27,7 +27,9 @@ def run_generate(years,limit,model,delay):
         subset.unlink(missing_ok=True)
 
 def export_groups():
+    from sample_text import source_text, with_pdf_context
     core.export()
+    papers=core.unique_rows(core.MANIFEST,'paper_id')
     candidates=core.unique_rows(core.CANDIDATES,'candidate_id')
     reviews=core.unique_rows(core.REVIEWS,'candidate_id')
     ai=[]
@@ -36,10 +38,12 @@ def export_groups():
         if not c or int(c['year'])>2023 or g.get('status')!='ok':continue
         if reviews.get(g['candidate_id'],{}).get('approved') is not True:continue
         if not g.get('generated_path') or not (core.ROOT/g['generated_path']).is_file():continue
+        c=with_pdf_context(c,papers,core.ROOT)
+        text=source_text(c)
         ai.append({'sample_id':f"{g['candidate_id']}_{g.get('provider',g.get('model'))}_{g.get('mode','legacy')}",
                    'label':1,'label_name':'ai_generated','paper_id':c['paper_id'],
                    'year':c['year'],'venue':c['venue'],'image_path':g['generated_path'],
-                   'reference_image':c['image_path'],'caption':c.get('caption',''),
+                   'reference_image':c['image_path'],'candidate_id':c['candidate_id'],**text,
                    'figure_context':c.get('figure_context',''),
                    'nearby_context':c.get('nearby_context',''),
                    'method_context':c.get('method_context',''),
