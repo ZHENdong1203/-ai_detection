@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>科研架构图来源复审</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0; background:#eef3f8; color:#17253b; font:16px/1.55 system-ui,sans-serif}
+main {max-width:1320px; margin:auto; padding:28px clamp(16px,4vw,48px)}
+header,.viewer,.panel {background:#fff; border:1px solid #dbe4ef; border-radius:18px; padding:20px; box-shadow:0 4px 16px #17253b08}
+h1,h2,p {margin:0 0 10px}
+h1 {font-size:clamp(24px,4vw,36px)}
+h2 {font-size:20px}
+small,p {color:#495a72}
+header,nav,.actions {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px}
+nav {justify-content:flex-start; margin:16px 0}
+.layout {display:grid; grid-template-columns:minmax(0,1fr) minmax(250px,300px); gap:16px; align-items:start}
+img {display:block; max-width:100%; max-height:68vh; margin:auto; object-fit:contain}
+.viewer small {display:block; margin-bottom:12px}
+label {display:block; margin:12px 0}
+button,input,textarea {font:inherit; border:1px solid #a6b7cd; border-radius:9px; padding:8px 12px; color:inherit; background:#fff}
+button {cursor:pointer; font-weight:600}
+button:hover:not(:disabled) {background:#edf4ff}
+button:disabled {opacity:.5; cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible {outline:3px solid #326cdb; outline-offset:2px}
+#download,.choices button[aria-pressed=true] {color:white; background:#2055a8; border-color:#2055a8}
+#jump {width:6em}
+.choices {display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px}
+.choices button {text-align:center; padding:12px 10px}
+progress {width:100%; accent-color:#2055a8}
+@media(max-width:760px) {.layout {grid-template-columns:1fr} main {padding-top:16px}}
+
+.layout {grid-template-columns:minmax(0,1fr) minmax(330px,390px)} .viewer{position:sticky;top:12px} #extra{border-top:1px solid #dbe4ef;margin-top:16px;padding-top:14px} details{border:1px solid #a6b7cd;border-radius:9px;margin:10px 0} summary{padding:10px;cursor:pointer;font-weight:600} #options{max-height:350px;overflow:auto;padding:0 10px} #options label{display:flex;align-items:flex-start;gap:8px;border-top:1px solid #e6ecf3;padding:8px 0;margin:0} #options small{display:block;font-size:13px} input[type=checkbox]{accent-color:#2055a8;margin-top:5px} textarea{width:100%;resize:vertical} #finish,#conf button[aria-pressed=true]{background:#2055a8;color:white} #finish{width:100%;margin:10px 0} #conf{display:flex;gap:8px;margin:8px 0} #conf button{flex:1} [hidden]{display:none!important} #status{display:block;margin:8px 0} @media(max-width:850px){.layout{grid-template-columns:1fr}.viewer{position:static}}
+</style>
+<main>
+<header><div><h1>科研架构图来源复审</h1>
+<p>请根据图中的可见线索判断。暂停或完成时可下载 CSV。</p></div>
+<button id="download" type="button">下载复审结果 CSV</button></header>
+<nav aria-label="图片导航">
+<button id="previous" type="button">上一张</button>
+<button id="next" type="button">下一张</button>
+<button id="unjudged" type="button">继续未判断</button>
+<button id="pending" type="button">补充旧标注</button>
+<form id="jump-form" class="actions">
+<input id="jump" type="number" min="1" step="1" required aria-label="图片序号">
+<button type="submit">跳转</button>
+</form><label>专家编号 <input id="reviewer" placeholder="如 E01" size="8"></label>
+</nav>
+<div class="layout">
+<section class="viewer" aria-label="图片预览">
+<small id="sample"></small>
+<a id="full" target="_blank" rel="noopener" aria-label="在新标签页打开原尺寸图片"><img id="figure" alt="待复审架构图"></a>
+</section>
+<section class="panel" aria-labelledby="review-title">
+<h2 id="review-title">来源判断</h2>
+<small id="progress" aria-live="polite"></small>
+<progress id="progress-bar" aria-label="复审进度"></progress>
+<p style="margin-top:16px">是否疑似 AI 生成或编辑？</p>
+<div class="choices" role="group" aria-label="判断选项">
+<button type="button" data-decision="是">是 · AI 图</button>
+<button type="button" data-decision="否">否 · 人工图</button>
+</div>
+<div id="extra" hidden><details id="menu"><summary id="selected">判断依据（可多选）</summary><p id="evidence-question" style="margin:0 10px 8px;font-size:13px"></p><div id="options"></div></details><strong>判断置信度</strong><div id="conf"><button data-conf="高">高</button><button data-conf="中">中</button><button data-conf="低">低</button></div><label>具体证据说明（选填）<textarea id="note" rows="3" placeholder="例如：左上角文字乱码；中间箭头悬空。"></textarea></label><button id="finish">完成标注并下一张</button></div><small id="status" aria-live="polite"></small><button id="clear" type="button">清除判断</button>
+</section>
+</div>
+</main>
+<script>
+const ids = __SAMPLE_IDS__;
+const get=id=>document.getElementById(id);
+const key='arch-review:'+ids.join(',');
+const dims=[["V1", "文字与排版异常", "拼写错误、乱码、字符变形、文字重叠、标签位置异常"], ["V2", "布局与对齐不合理", "模块遮挡、排列错位、间距异常"], ["V3", "箭头与连接异常", "箭头悬空、连接错误、方向矛盾、连线中断"], ["V4", "语义表达不一致", "术语不一致、模块名称矛盾、标签与功能冲突"], ["V5", "整体视觉风格", "整体呈现出的 AI 生成式绘图感、过度修饰的视觉效果、明显的生成式插画风格或局部视觉风格不一致。"], ["V6", "整体结构不连贯", "关键模块孤立、整体流程断裂、层级关系矛盾"], ["V7", "存在明显渲染缺陷", "线条融化、图形边缘畸变、异常融合、重复纹理"]];
+const normalDims=[["V1", "文字清晰、排版合理", "标签清晰、拼写正确、字体及排版合理"], ["V2", "布局合理、对齐规范", "模块排列整齐、间距合理、无不必要遮挡"], ["V3", "箭头与连接关系清晰", "箭头起止明确、方向合理、连接关系清楚"], ["V4", "语义表达准确、一致", "术语使用准确、模块名称与所呈现的功能一致"], ["V5", "整体视觉风格", "整体呈现出的人工制图习惯、人工绘图排版、类似PPT组件绘图或类似软件插画"], ["V6", "整体结构完整、连贯", "整体流程完整、模块及层级关系连贯"], ["V7", "图形渲染清晰、规范", "线条及图形边缘清晰，无明显非预期渲染缺陷"]];
+const exportKeys=[...dims.map(d=>d[0]),"None"];
+let answers={},index=0,storageOK=true,resumeVersion=0;
+try{const saved=JSON.parse(localStorage.getItem(key)||'{}');answers=saved.answers||{};resumeVersion=saved.resumeVersion||0;index=Number.isInteger(saved.index)?saved.index:0;get('reviewer').value=saved.reviewer||'';}catch{storageOK=false;}
+const norm=d=>d==='疑似 AI 生成或编辑'?'是':d==='更像人工绘制'?'否':['是','否'].includes(d)?d:'';
+const current=()=>answers[ids[index]]||{};
+const rawEvidenceFor=a=>norm(a?.decision)==='否'?(a.normalEvidence||[]):(a?.evidence||[]);
+const evidenceFor=a=>rawEvidenceFor(a).filter(x=>dims.some(d=>d[0]===x));
+const valid=a=>!!norm(a?.decision)&&['高','中','低'].includes(a.confidence)&&(rawEvidenceFor(a).length>0||a.evidenceOptional===true);
+const choices=[...document.querySelectorAll('[data-decision]')],conf=[...document.querySelectorAll('[data-conf]')];
+get('jump').max=ids.length;
+for(const [id,name,desc] of dims){const l=document.createElement('label'),b=document.createElement('input'),t=document.createElement('span'),h=document.createElement('strong'),p=document.createElement('small');b.type='checkbox';b.value=id;h.textContent=id+' · '+name;p.textContent=desc;t.append(h,p);l.append(b,t);get('options').append(l);b.onchange=()=>{let e=new Set(evidenceFor(current()));if(b.checked)e.add(id);else e.delete(id);update({[norm(current().decision)==='否'?'normalEvidence':'evidence']:dims.map(x=>x[0]).filter(x=>e.has(x))});};}
+function persist(){try{localStorage.setItem(key,JSON.stringify({answers,index,resumeVersion:5,reviewer:get('reviewer').value.trim()}));storageOK=true;}catch{storageOK=false;}}
+function refresh(){const a=current(),d=norm(a.decision),ev=evidenceFor(a),n=ids.filter(id=>valid(answers[id])).length,j=ids.filter(id=>norm(answers[id]?.decision)).length;get('progress').textContent=`已完整标注 ${n} / ${ids.length}（已判断 ${j}）`;get('pending').textContent=`补充旧标注 (${j-n})`;get('pending').disabled=j===n;get('unjudged').disabled=j===ids.length;get('progress-bar').max=ids.length;get('progress-bar').value=n;choices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.decision===d)));conf.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.conf===a.confidence)));get('extra').hidden=!d;get('clear').disabled=!d;get('finish').disabled=!valid(a);get('selected').textContent=(d==='否'?'人工图判断依据':'AI 图判断依据')+'（可多选）'+(ev.length?' · '+ev.join('、'):'');get('evidence-question').textContent=(d==='否'?'你认为该图更倾向于人工绘制的主要依据是什么？':'你认为该图更倾向于 AI 生成的主要依据是什么？')+' 请仅勾选实际用于判断的依据，无相应依据可留空。';[...get('options').children].forEach((l,i)=>{const item=(d==='否'?normalDims:dims)[i];l.querySelector('small').textContent=item[2];l.querySelector('strong').textContent=item[0]+' · '+item[1];});get('options').querySelectorAll('input').forEach(b=>b.checked=ev.includes(b.value));get('status').textContent=(!storageOK?'本地保存不可用，请及时下载 CSV。 ':'')+(d?(valid(a)?'当前标注完整。':'请选择或确认置信度；判断依据可留空。'):'请选择来源类别。');}
+function update(fields){answers[ids[index]]={...current(),...fields};persist();refresh();}
+function show(i){if(!Number.isFinite(i))return;index=Math.max(0,Math.min(ids.length-1,Math.trunc(i)));const id=ids[index];get('sample').textContent=`第 ${index+1} / ${ids.length} 张 · ${id}`;get('jump').value=index+1;get('full').href=get('figure').src='images/'+id+'.png';get('note').value=current().note||'';get('menu').open=false;get('previous').disabled=index===0;get('next').disabled=index===ids.length-1;get('finish').textContent=index===ids.length-1?'完成当前标注':'完成标注并下一张';persist();refresh();}
+choices.forEach(b=>b.onclick=()=>{const changed=norm(current().decision)!==b.dataset.decision;update({decision:b.dataset.decision,...(changed?{confidence:'',note:'',evidence:[],normalEvidence:[],evidenceOptional:false}:{})});if(changed)get('note').value='';get('menu').open=true;});conf.forEach(b=>b.onclick=()=>update({confidence:b.dataset.conf,evidenceOptional:true}));get('note').oninput=()=>update({note:get('note').value});get('reviewer').oninput=persist;get('previous').onclick=()=>show(index-1);get('next').onclick=()=>show(index+1);get('jump-form').onsubmit=e=>{e.preventDefault();show(Number(get('jump').value)-1);};get('finish').onclick=()=>{if(valid(current())&&index<ids.length-1)show(index+1);};get('clear').onclick=()=>{delete answers[ids[index]];get('note').value='';persist();refresh();};
+get('download').onclick=()=>{const rows=[['复审编号','是否疑似AI生成或编辑','专家编号','异常证据（AI）',...exportKeys.map(k=>'AI_'+k),'正常特征（人工）',...exportKeys.map(k=>'Human_'+k),'旧版人工异常证据','置信度','证据说明','标注状态'],...ids.map(id=>{const a=answers[id]||{},d=norm(a.decision),ev=rawEvidenceFor(a);return [id,d,get('reviewer').value.trim(),d==='是'?ev.join(';'):'',...exportKeys.map(k=>d==='是'&&(valid(a)||ev.length)?String(Number(ev.includes(k))):''),d==='否'?ev.join(';'):'',...exportKeys.map(k=>d==='否'&&(valid(a)||ev.length)?String(Number(ev.includes(k))):''),d==='否'?(a.evidence||[]).join(';'):'',a.confidence||'',a.note||'',valid(a)?'完整':d?'待补充':'未标注'];})];const quote=v=>'"'+String(v).replaceAll('"','""')+'"';const url=URL.createObjectURL(new Blob(['\ufeff',rows.map(r=>r.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='expert_reviews_v5.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+// Migrate the old binary-only review without discarding any answers.
+const firstUnjudged=()=>ids.findIndex(id=>!norm(answers[id]?.decision));
+const firstPending=()=>ids.findIndex(id=>norm(answers[id]?.decision)&&!valid(answers[id]));
+get('unjudged').onclick=()=>{const i=firstUnjudged();if(i>=0)show(i);};
+get('pending').onclick=()=>{const i=firstPending();if(i>=0)show(i);};
+if(resumeVersion<3 && index===0 && !ids.some(id=>answers[id]?.evidence?.length||answers[id]?.confidence)){
+ const i=firstUnjudged();if(i>=0)index=i;
+}
+show(index);
+</script></html>
