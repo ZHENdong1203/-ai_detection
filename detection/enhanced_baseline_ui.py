@@ -145,7 +145,7 @@ def render():
         if report.get('sample_set_id')==report_sid and report.get('input_mode')==report_mode:
             df=pd.DataFrame([{'方法':eb.TITLES.get(k,k),**m['full_sample'],'AUROC（有效）':m['overall']['auroc'],**m['cost'],**m.get('self_consistency',{})} for k,m in report['methods'].items()]).drop(columns=['states'],errors='ignore')
             with st.expander('批次运行汇总与 API 开销 · '+batch_id,expanded=False):
-                st.dataframe(df,hide_index=True,use_container_width=True)
+                st.dataframe(df,hide_index=True,width="stretch")
                 st.write('本批次累计去重模型成本（含已知失败开销；不含历史 Direct 费用）',report.get('cumulative_unique_cost',{}))
                 st.caption('API calls / Tokens 是每种方法的逻辑开销；共享步骤不代表本批次实际重复付费。未完成的分母仍为全部固定样本。')
                 st.download_button('下载批次指标 CSV',_csv(df),batch_id+'_metrics.csv','text/csv',key='eb_metrics')
@@ -160,7 +160,7 @@ def render():
     try:table,audit,configs=eb.compare_frozen(samples,{k:folders[k] for k in selection},mode)
     except Exception as exc:st.error('配对对比失败：'+str(exc));return
     df=pd.DataFrame(table).drop(columns=['states'],errors='ignore')
-    st.dataframe(df,hide_index=True,use_container_width=True)
+    st.dataframe(df,hide_index=True,width="stretch")
     st.caption(f'全样本分母：{len(samples)}；所有选中方法共同有效：{len(audit["common"])}。覆盖率不足时，不能以仅有效样本的高准确率作为改善结论。')
     st.bar_chart(df.set_index('run')[['accuracy','macro_f1','coverage']])
     st.caption('AI Recall 越高越好；Human FPR 越低越好（注意同时查看覆盖率）。')
@@ -177,7 +177,7 @@ def render():
             fixed=sum(x[i]['prediction']!=x[i]['label'] and y[i]['prediction']==y[i]['label'] for i in common)
             regressed=sum(x[i]['prediction']==x[i]['label'] and y[i]['prediction']!=y[i]['label'] for i in common)
             paired.append({'方法':other,'共同有效':len(common),'修正错误':fixed,'新增错误':regressed,'Accuracy Δ（共同有效）':(fixed-regressed)/len(common) if common else None,'McNemar p（未校正）':mcnemar(fixed,regressed) if common else None})
-        st.dataframe(paired,hide_index=True,use_container_width=True)
+        st.dataframe(paired,hide_index=True,width="stretch")
         st.caption('检验使用所有所选实验的共同有效样本；多重比较的 p 值未校正。开发集上的差异不等于独立泛化收益。')
     with st.expander('逐图查看预测、投票与推理轨迹'):
         chosen_run=st.selectbox('查看实验',selection,key='eb_trace_run')

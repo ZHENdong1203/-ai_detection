@@ -58,7 +58,7 @@ def _format_case(r):
 def _show_image(st, r):
     image = resolve_image(r.get('image_path'))
     if image:
-        st.image(str(image), use_container_width=True)
+        st.image(str(image), width="stretch")
     else:
         st.warning('图片文件不存在或路径已迁移，仍可查看保存的预测与解释。')
 
@@ -86,7 +86,7 @@ def render_result_detail(folder, key='baseline_result'):
                       'Balanced Acc': _pct(full['balanced_accuracy']),
                       'AI Recall': _pct(full['ai_recall']),
                       'Human FPR': _pct(full['human_fpr'], 2)}],
-                      hide_index=True, use_container_width=True)
+                      hide_index=True, width="stretch")
         if full['valid'] != full['n']:
             st.warning(f'覆盖率不足：{full["valid"]}/{full["n"]}。下方指标卡只统计有效预测，不能代替全样本指标。')
             with st.expander('全样本状态明细'):
@@ -101,12 +101,12 @@ def render_result_detail(folder, key='baseline_result'):
     st.dataframe([
         {'真实':'Human', '预测 Human':overall['tn'], '预测 AI':overall['fp']},
         {'真实':'AI', '预测 Human':overall['fn'], '预测 AI':overall['tp']},
-    ], hide_index=True, use_container_width=True)
+    ], hide_index=True, width="stretch")
     st.markdown('**生成器 / Prompt 模式分组指标（AI 检出率）**')
     st.caption('按 GPT、Qwen、火山引擎及四种 Prompt 模式和 3×4 组合统计。各组只有 AI 图片，因此 AI Recall 可比较；不能将其作为二分类 Accuracy、Precision 或 AUROC。')
     if metrics['by_group']:
         st.dataframe([{'组别': group, **m} for group, m in metrics['by_group'].items()],
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width="stretch")
     else:
         st.info('暂无有效的 AI 图片分组指标。')
     mistakes = detail['mistakes']
@@ -136,7 +136,7 @@ def render_result_detail(folder, key='baseline_result'):
             st.dataframe([{'image_id':r.get('image_id'),'status':r.get('status'),
                            '真实标签':_label(r.get('label')),'预测':_label(r.get('prediction')),
                            '错误':r.get('error') or r.get('reasoning','')}
-                          for r in detail['incomplete']], hide_index=True, use_container_width=True)
+                          for r in detail['incomplete']], hide_index=True, width="stretch")
     # Preserve the original three per-run downloads. An additional raw-record
     # export is available when invalid rows would otherwise be omitted.
     st.download_button('下载本次指标 JSON', json.dumps(metrics,ensure_ascii=False,indent=2),

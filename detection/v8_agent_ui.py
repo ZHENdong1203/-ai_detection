@@ -48,7 +48,7 @@ def render_runner(samples,key):
             st.caption('完整 V8 每图最多 4 次正常模型步骤：原始评分 1、规划 1、反思最多 2。批量消融的固定工具反思分支最多增加 1 次；失败重试另计。')
             if st.button('API 连通性测试',key=key+'_v8_api'):
                 from .api_diagnostics import diagnose
-                st.dataframe(pd.DataFrame(diagnose(provider,samples[0]['image_path'])),use_container_width=True)
+                st.dataframe(pd.DataFrame(diagnose(provider,samples[0]['image_path'])),width="stretch")
     sid=samples[0]['sample_set_id'] if samples else 'no_set'
     model_sig=v7.load_json(model_path)['model_sha256'][:10] if model_path else 'oof'
     source_sig=v7.digest(str(baseline_path))[:8] if baseline_path else 'fresh'
@@ -70,7 +70,7 @@ def render_runner(samples,key):
                     st.warning(f"{label(k)} 未输出部分预测：{m['execution']['evidence_complete']}/{len(samples)} 张证据已收齐")
             first=next(iter(out.values()))[1]
             if first['execution']['failures']:
-                st.dataframe(pd.DataFrame(first['execution']['failures']),use_container_width=True)
+                st.dataframe(pd.DataFrame(first['execution']['failures']),width="stretch")
             if completed:
                 preferred=out['full'][2].name if 'full' in out else completed[-1]
                 st.session_state[key+'_last_run']=preferred
@@ -106,7 +106,7 @@ def render_runner(samples,key):
                 st.json(saved['resume_config'])
         if saved['failures']:
             with st.expander('已记录的执行失败（无需重新调用模型即可查看）'):
-                st.dataframe(pd.DataFrame(saved['failures']),hide_index=True,use_container_width=True)
+                st.dataframe(pd.DataFrame(saved['failures']),hide_index=True,width="stretch")
 
 def render_saved_batches(key):
     """Find original V8 stage folders independently of the active run inputs."""
@@ -135,7 +135,7 @@ def render_saved_batches(key):
             try:
                 report=v7.load_json(stages/selected/'report.json')
                 rows=[{'方法':runner.LABELS.get(k,k),**{m:v.get(m) for m in ('n','accuracy','macro_f1','ai_recall','human_fpr','auroc','coverage')}} for k,v in report['metrics'].items()]
-                st.dataframe(rows,hide_index=True,use_container_width=True)
+                st.dataframe(rows,hide_index=True,width="stretch")
                 st.caption('这是阶段目录中原有的报告，不能代替完整逐图预测的配对评估。')
                 st.download_button('下载阶段报告 JSON',(stages/selected/'report.json').read_bytes(),selected+'_report.json','application/json',key=key+'_v8_stage_report')
             except (OSError,ValueError,KeyError,TypeError) as exc:st.warning('无法读取历史阶段报告：'+str(exc))
@@ -176,21 +176,21 @@ def render_report(folder,conf):
                             'AI Recall':m['ai_recall'],'Human FPR':m['human_fpr'],'AUROC':m['auroc'],'Coverage':m['coverage']}
                           for k,m in report['metrics'].items()]).set_index('实验')
     st.bar_chart(metrics[['Accuracy','Macro-F1','AI Recall','Human FPR']])
-    st.dataframe(metrics.style.format('{:.2%}',na_rep='N/A'),use_container_width=True)
+    st.dataframe(metrics.style.format('{:.2%}',na_rep='N/A'),width="stretch")
     compare=pd.DataFrame([{'实验':names[k],'Accuracy Δ vs Baseline (pp)':100*m['accuracy_delta'],
                           '纠正':m['fixed'],'新增错误':m['regressed'],'探索性 McNemar p':m['mcnemar_exact_image_level_p'],
                           '论文分组 bootstrap CI (pp)':str([round(x*100,2) for x in m['paper_cluster_bootstrap_ci95']])}
                          for k,m in report['paired_vs_baseline'].items()])
-    st.dataframe(compare,use_container_width=True,hide_index=True)
+    st.dataframe(compare,width="stretch",hide_index=True)
     behaviors=report['agent_behavior']
     table=pd.DataFrame([{'实验':names[k],'API 尝试（单方案逻辑）':v['api_calls'],'自主规划次数':v['planning_calls'],
                          '补充工具次数':v['optional_tool_calls'],'反思调用次数':v['review_calls'],'反思覆盖率':v['review_rate']}
                         for k,v in behaviors.items()]).set_index('实验')
-    st.dataframe(table,use_container_width=True)
+    st.dataframe(table,width="stretch")
     paths=[{'实验':names[k],'选择路径':path,'图片数':n} for k,v in behaviors.items() for path,n in v.get('tool_path_distribution',{}).items()]
     if paths:
         st.markdown('**动态工具路径分布**')
-        st.dataframe(pd.DataFrame(paths),use_container_width=True,hide_index=True)
+        st.dataframe(pd.DataFrame(paths),width="stretch",hide_index=True)
     with st.expander('消融贡献、统计检验与复用成本审计'):
         st.write('相对于 V7 的配对改善',report['paired_vs_v7'])
         st.write('Full 相对于各消融组的配对改善',report['paired_full_vs_ablation'])

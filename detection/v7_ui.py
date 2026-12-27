@@ -51,19 +51,19 @@ def _report(folder):
         col.metric(label,f'{f[key]:.2%}',f'{(f[key]-b[key])*100:+.2f}pp',delta_color='inverse' if key=='human_fpr' else 'normal')
     display=pd.DataFrame([{'方法':LABELS[name], **{k:values.get(k) for k in ('accuracy','macro_f1','auroc','ai_recall','human_recall','human_fpr','coverage')}} for name,values in m.items()]).set_index('方法')
     st.bar_chart(display[['accuracy','macro_f1','ai_recall','human_fpr']])
-    st.dataframe(display.style.format('{:.2%}',na_rep='N/A'),use_container_width=True)
+    st.dataframe(display.style.format('{:.2%}',na_rep='N/A'),width="stretch")
     st.subheader('配对统计（同一批图片）')
     comp=rep['paired_vs_baseline']
     st.dataframe(pd.DataFrame([{'方法':LABELS[name],'纠正':x['fixed'],'退化':x['regressed'],
          'Accuracy Δ':x['accuracy_delta'],'McNemar p（逐图）':x['mcnemar_exact_image_level_p'],
-         '论文簇 Bootstrap 95% CI':str(x['paper_cluster_bootstrap_ci95'])} for name,x in comp.items()]),use_container_width=True)
+         '论文簇 Bootstrap 95% CI':str(x['paper_cluster_bootstrap_ci95'])} for name,x in comp.items()]),width="stretch")
     st.caption('逐图 McNemar 忽略同论文样本相关性；论文/来源分组 Bootstrap 区间同样仅对当前预测有效。')
     st.write('V7 vs 仅 VLM 校准（增量贡献）',rep['paired_v7_vs_calibration'])
     st.write('V7 vs 仅视觉工具',rep['paired_v7_vs_tool_only'])
     st.write('标签来源审计',rep['label_basis'])
     st.write('混淆矩阵计数',pd.DataFrame([{ '方法':LABELS[n], **{k:m[n][k] for k in ('tp','tn','fp','fn','valid','n')}} for n in m]))
     with st.expander('分生成器 AI Recall'):
-        st.dataframe(pd.DataFrame([{'方法':LABELS[n],'分组':k,**val} for n,x in m.items() for k,val in x['ai_groups'].items()]),use_container_width=True)
+        st.dataframe(pd.DataFrame([{'方法':LABELS[n],'分组':k,**val} for n,x in m.items() for k,val in x['ai_groups'].items()]),width="stretch")
     with st.expander('完整实验审计 / 五折划分'):
         st.json(rep)
     for file in ('report.json','metrics.csv','paired_predictions.csv','frozen_model.json','bundle.json'):
@@ -119,7 +119,7 @@ def render():
             if 'v7_prediction' in st.session_state:
                 r=st.session_state['v7_prediction'];st.metric('V7 预测','AI' if r['prediction'] else 'Human')
                 st.metric('AI Score',f"{r['ai_score']:.3f}");st.write('Baseline reasoning',r['baseline_reasoning'])
-                st.dataframe(pd.DataFrame(r['evidence_contributions']),use_container_width=True)
+                st.dataframe(pd.DataFrame(r['evidence_contributions']),width="stretch")
                 st.download_button('下载推理 JSON',json.dumps(r,ensure_ascii=False,indent=2),'v7_prediction.json')
         else:
             root=OUT/'v7_experiments'

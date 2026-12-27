@@ -132,8 +132,8 @@ def render():
     with st.expander('研究人员：联合分析指标与抽样审计（请勿向盲标者展示）'):
         st.json(result['audit'])
         st.caption('四组指标基于同一共同有效样本；历史无哈希结果仅供描述性参考。')
-        st.dataframe(result['scores'], use_container_width=True, hide_index=True)
-        st.dataframe(result['transitions'], use_container_width=True, hide_index=True)
+        st.dataframe(result['scores'], width="stretch", hide_index=True)
+        st.dataframe(result['transitions'], width="stretch", hide_index=True)
         st.download_button('下载含真实抽样类别的研究人员清单', to_csv(result['samples']), 'annotation_samples_RESEARCHER_ONLY.csv')
     st.divider()
     st.markdown('### 第一阶段：图片级独立盲标')
@@ -172,7 +172,7 @@ def render():
     item = choices[active_task]
     path = resolve_image(item['image_path'])
     if path:
-        st.image(str(path), use_container_width=True)
+        st.image(str(path), width="stretch")
     else:
         st.error('图片文件不存在，当前任务不能盲标。请在运行电脑上配置 ARCHDIAGRAM_IMAGE_ROOT 指向数据集根目录，或修正 image_path。')
         return

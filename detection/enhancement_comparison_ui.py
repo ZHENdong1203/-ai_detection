@@ -51,7 +51,7 @@ def render():
             bars = base.mark_bar(size=24, cornerRadiusEnd=3).encode(color=alt.Color('Method:N',scale=alt.Scale(domain=labels,range=colors),legend=None))
             text = base.mark_text(align='left',dx=7,fontSize=12).encode(text='Display:N')
             chart = (bars + text).properties(height=190).configure_view(stroke=None).configure_axis(gridColor='#E5E7EB')
-            st.altair_chart(chart, use_container_width=True)
+            st.altair_chart(chart, width="stretch")
     st.subheader('核心实验结果')
     records=[]
     for method,label,_ in METHODS:

@@ -49,7 +49,7 @@ def render_runner(samples,key):
             else:st.caption('每张图片正常只调用一次 VLM；失败重试可能产生额外调用。')
             if st.button('API 连通性测试',key=f'{key}_v7_api'):
                 from .api_diagnostics import diagnose
-                st.dataframe(pd.DataFrame(diagnose(provider,samples[0]['image_path'])),use_container_width=True)
+                st.dataframe(pd.DataFrame(diagnose(provider,samples[0]['image_path'])),width="stretch")
     sid=samples[0]['sample_set_id'] if samples else 'no_set'
     src='history' if baseline_path else 'fresh'
     model_sig=v7.load_json(model_path)['model_sha256'][:10] if model_path else 'oof'
@@ -78,7 +78,7 @@ def render_runner(samples,key):
                     st.write('全样本评价',metrics['full_sample'])
                 else:
                     st.warning(f'{variant}：特征尚未收齐（{info.get("evidence_complete",0)}/{len(samples)}），未训练或输出部分分类。相同 ID 续跑。')
-                    if info.get('failures'):st.dataframe(pd.DataFrame(info['failures']),use_container_width=True)
+                    if info.get('failures'):st.dataframe(pd.DataFrame(info['failures']),width="stretch")
             if completed:
                 st.session_state[f'{key}_last_run']=completed[0]
                 if key=='agent':st.session_state['agent_result_pending']=completed[0]
@@ -101,7 +101,7 @@ def render_report(folder,conf):
     st.subheader('V7 自动消融与原始 Baseline（同次证据）')
     st.caption('输入模式：'+('Image + Caption + Context' if conf.get('input_mode')=='context_aware' else 'Image Only'))
     st.bar_chart(vals[['Accuracy','Macro F1','AI Recall','Human FPR']])
-    st.dataframe(vals.style.format('{:.2%}',na_rep='N/A'),use_container_width=True)
+    st.dataframe(vals.style.format('{:.2%}',na_rep='N/A'),width="stretch")
     with st.expander('分组审计、配对检验与标签来源'):
         st.write('V7 vs Baseline',report['paired_vs_baseline']['v7_fusion'])
         st.write('V7 vs 仅 VLM 校准',report['paired_v7_vs_calibration'])

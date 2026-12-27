@@ -17,7 +17,7 @@ def render_audit(a, key):
                           '覆盖率':m['coverage'],'拒判率':m['abstention_rate'],'全样本 Macro-F1':m['macro_f1'],
                           '全样本 Balanced Accuracy':m['balanced_accuracy'],'全样本 AI Recall':m['ai_recall'],
                           '全样本 Human FPR':m['human_fpr'],**m['states']})
-        st.dataframe(pd.DataFrame(table),hide_index=True,use_container_width=True)
+        st.dataframe(pd.DataFrame(table),hide_index=True,width="stretch")
         st.caption('全样本 Accuracy = 正确数 / 冻结样本数；拒判、失败、未执行及身份不一致均不计正确。')
     if a['full'] and len(a['full'])==2:
         x,y=list(a['full'])

@@ -63,8 +63,8 @@ def render(provider="qwen"):
         col.metric(label,str(value) if label=='调用 / 解析失败' else f'{value:.1%}' if value is not None else '—')
     st.caption(f"有效回答 {result['valid']}/{result['total']}；未完成和失败不计入准确率，需同时报告覆盖率。")
     st.markdown('**混淆矩阵：行是真实标签，列是预测标签**')
-    st.dataframe(pd.DataFrame(result['matrix']).T.rename_axis('真实标签'),use_container_width=True)
-    st.dataframe(pd.DataFrame(result['per_class']).T.rename_axis('类别'),use_container_width=True)
+    st.dataframe(pd.DataFrame(result['matrix']).T.rename_axis('真实标签'),width="stretch")
+    st.dataframe(pd.DataFrame(result['per_class']).T.rename_axis('类别'),width="stretch")
     output=[]
     for sample in run['samples']:
         prediction=predictions.get(sample['sample_id'],{})
@@ -76,12 +76,12 @@ def render(provider="qwen"):
     st.markdown('**逐图结果与错误分析**')
     mode=st.radio('查看样本',['误判','全部','失败'],horizontal=True)
     visible=[r for r in output if mode=='全部' or (mode=='误判' and r['正确'] is False) or (mode=='失败' and r['状态']=='error')]
-    st.dataframe(visible,use_container_width=True)
+    st.dataframe(visible,width="stretch")
     if visible:
         sid=st.selectbox('查看样本详情',[r['sample_id'] for r in visible])
         sample=next(s for s in run['samples'] if s['sample_id']==sid)
         path=core.ROOT/sample['image_path']
-        if path.exists():st.image(str(path),use_container_width=True)
+        if path.exists():st.image(str(path),width="stretch")
         st.json(next(r for r in output if r['sample_id']==sid))
         with st.expander('模型原始输出'):st.code(predictions.get(sid,{}).get('raw','尚未处理'))
     if not frame.empty:

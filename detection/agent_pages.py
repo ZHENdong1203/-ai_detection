@@ -4,6 +4,7 @@ from .benchmark import sample_fingerprint
 import json
 from pathlib import Path
 import streamlit as st
+from .ui_display import arrow_safe_records
 import pandas as pd
 from .benchmark import OUT, read_jsonl, select_samples, load_b
 from .multi_agent import ABLATIONS, VERSIONS
@@ -29,7 +30,7 @@ def _rows(folder):
 def _image(row):
     path=Path(str(row.get('image_path') or ''))
     if path.is_file():
-        st.image(str(path),use_container_width=True)
+        st.image(str(path),width="stretch")
     else:
         st.warning(f'图片文件不可访问：{path}。请检查原始数据路径是否与当前电脑一致。')
 
@@ -86,7 +87,7 @@ def _run_feedback(metrics):
     st.write(f"缓存跳过：{info.get('skipped',0)}；失败：{info.get('failed',0)}")
     if info.get('failures'):
         st.error('存在执行失败的图片，请检查下方错误。')
-        st.dataframe(pd.DataFrame(info['failures']),use_container_width=True)
+        st.dataframe(pd.DataFrame(info['failures']),width="stretch")
     elif info.get('skipped') == info.get('success'):
         st.info('全部使用历史成功结果，本次没有重新调用模型。请使用新实验 ID 重新运行。')
 
@@ -131,7 +132,7 @@ def _legacy_runner(default_ablation='full',key='agent'):
                 from .annotation_evidence_stats import distribution
                 if remaining:
                     dist,_=distribution(remaining)
-                    st.dataframe(pd.DataFrame(dist),use_container_width=True)
+                    st.dataframe(pd.DataFrame(dist),width="stretch")
                 version=st.text_input('新 Profile 版本',value='human_evidence_v2_heldout',key=f'{key}_new_profile')
                 if st.button('生成无泄漏 Profile',key=f'{key}_generate',disabled=not remaining):
                     obj,target=build_profile([str(r['image_id']) for r in remaining],version)
@@ -158,7 +159,7 @@ def _legacy_runner(default_ablation='full',key='agent'):
         st.caption('试运行请在统一实验样本集页面新建较小清单；禁止二次抽样。')
     if st.button("API 连通性测试（纯文本 / 单图 / 多图）",key=f"{key}_api_test",disabled=not samples):
         from .api_diagnostics import diagnose
-        st.dataframe(pd.DataFrame(diagnose(provider,samples[0]["image_path"])),use_container_width=True)
+        st.dataframe(pd.DataFrame(diagnose(provider,samples[0]["image_path"])),width="stretch")
     frozen_id=samples[0]['sample_set_id'] if samples else 'no_set'
     run_name=st.text_input('实验 ID（相同配置可断点续跑）',value=f'{key}_repair1_{prompt_version}_{threshold}_{provider}_{mode}_{ablation}_{profile_version or chr(48)}_{evaluation_mode}_{frozen_id}',key=f'{key}_run_id_{prompt_version}_{threshold}_{provider}_{mode}_{ablation}_{profile_version}_{evaluation_mode}_{frozen_id}')
     if key=='ablation':
@@ -241,7 +242,7 @@ def render_agent():
         st.warning('此实验已存在预测文件，但暂无成功预测；请查看失败记录，不会将其视为已完成。')
         try:
             raw=read_jsonl(agent_runs[chosen]/'predictions.jsonl')
-            if raw:st.dataframe(raw,use_container_width=True)
+            if raw:st.dataframe(arrow_safe_records(raw),width="stretch")
         except (OSError,ValueError,TypeError):pass
         return
     st.write(f'执行成功（含拒判）：{len(rows)} 张')

@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import streamlit as st
+from .ui_display import arrow_safe_records
 from .error_analysis import list_runs, load_run, summarize, compare_runs, csv_bytes
 from .evidence import (read_annotations, save_annotation, EVIDENCE_TYPES, SUPPORTS, RELIABILITY)
 
@@ -36,7 +37,7 @@ def render():
     st.dataframe([{'image_id': r.get('image_id'), '类型': r['error_type'],
                    '生成器': r.get('generator') or 'Human', '模式': r.get('mode') or 'original',
                    '模型理由': r.get('reasoning', '')[:180], '错误': r.get('error', '')[:100]}
-                  for r in filtered], hide_index=True, use_container_width=True)
+                  for r in filtered], hide_index=True, width="stretch")
     if filtered:
         st.download_button('导出筛选结果 CSV', csv_bytes(filtered), f'{selected}_analysis.csv', 'text/csv')
         options = {r['image_id']: r for r in filtered}
@@ -46,7 +47,7 @@ def render():
         with a:
             path = Path(row.get('image_path') or '')
             if path.is_file():
-                st.image(str(path), use_container_width=True)
+                st.image(str(path), width="stretch")
             else:
                 st.warning('图片文件不存在')
         with b:
@@ -60,7 +61,7 @@ def render():
         annotations = [x for x in read_annotations().values() if x.get('image_id') == image_id]
         with st.expander(f'人工证据标注（已有 {len(annotations)} 条）', expanded=False):
             if annotations:
-                st.dataframe(annotations, use_container_width=True)
+                st.dataframe(arrow_safe_records(annotations), width="stretch")
             with st.form('evidence_form_' + image_id):
                 reviewer = st.text_input('标注者代号（必填）')
                 evidence_type = st.selectbox('证据类别', EVIDENCE_TYPES)
@@ -95,7 +96,7 @@ def render():
         changes = {kind: sum(r['change'] == kind for r in comparison) for kind in
                    ('corrected', 'regressed', 'unchanged_correct', 'unchanged_wrong')}
         st.write(changes)
-        st.dataframe(comparison, hide_index=True, use_container_width=True)
+        st.dataframe(comparison, hide_index=True, width="stretch")
         if comparison:
             st.download_button('下载跨实验对比 CSV', csv_bytes(comparison),
                                f'{selected}_vs_{other}.csv', 'text/csv')

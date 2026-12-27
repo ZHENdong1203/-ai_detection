@@ -56,7 +56,7 @@ def compare(a,b,reference='Baseline',configs=None):
     ae,be=evaluate(ar),evaluate(br);x,y=ae['overall'],be['overall']
     def chart(fig):
         fig.update_layout(template='plotly_white',margin=dict(l=20,r=25,t=55,b=35))
-        st.plotly_chart(fig,use_container_width=True)
+        st.plotly_chart(fig,width="stretch")
     records=[]
     for k,label in METRICS.items():
         delta=None if x[k] is None or y[k] is None else (x[k]-y[k])*100*(-1 if k=='human_fpr' else 1)

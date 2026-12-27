@@ -38,8 +38,8 @@ def manager():
                 st.code(audit['new_sample_set_id'])
             else:
                 st.warning('未激活新清单：请先找回缺失/哈希不一致的原图或原论文 PDF 后重试。')
-                if audit['missing_text']:st.dataframe(audit['missing_text'],use_container_width=True)
-                if audit['image_errors']:st.dataframe(audit['image_errors'],use_container_width=True)
+                if audit['missing_text']:st.dataframe(audit['missing_text'],width="stretch")
+                if audit['image_errors']:st.dataframe(audit['image_errors'],width="stretch")
             st.download_button('下载补齐审计 JSON',json.dumps(audit,ensure_ascii=False,indent=2),'frozen_text_audit.json','application/json')
     source = st.selectbox('数据来源',['A','B'],format_func=lambda x:'Dataset A（开发）' if x=='A' else 'Dataset B（独立测试）')
     strategy=st.selectbox('抽样策略',sm.STRATEGIES,format_func=lambda x:{
@@ -78,7 +78,7 @@ def active_samples(key):
         st.caption(f"Caption {sum(present(r.get('caption')) for r in rows)}/{len(rows)} · Context {sum(present(r.get('context')) for r in rows)}/{len(rows)}")
         preview_samples(rows,key+'_preview')
         with st.expander('查看每张冻结图片的 Caption / Context'):
-            st.dataframe([{k:r.get(k) for k in ('image_id','label','candidate_id','caption','context')} for r in rows],use_container_width=True)
+            st.dataframe([{k:r.get(k) for k in ('image_id','label','candidate_id','caption','context')} for r in rows],width="stretch")
 
         st.download_button('下载冻结样本清单',json.dumps(obj,ensure_ascii=False,indent=2),sid+'.json','application/json',key=key+'_manifest')
         return rows

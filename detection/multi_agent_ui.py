@@ -34,6 +34,6 @@ def render():
     if st.button('生成 250 张人工标注关联分析',disabled=not selected,key='ma_analyze'):
         rows,summary=export(selected,OUT/'annotation_agent_analysis')
         st.success(f'关联 {len(rows)} 条图片-实验记录。未匹配的图片不会编造标注。')
-        st.dataframe(summary,use_container_width=True)
+        st.dataframe(summary,width="stretch")
         st.caption('按 task_id(image_id, seed=42) 匹配；若盲标使用其他 seed，需修改映射。该样本是目的性抽样，统计只用于探索性分析。')
         st.download_button('下载关联 CSV',(OUT/'annotation_agent_analysis'/'annotation_prediction_join.csv').read_bytes(),'annotation_prediction_join.csv') if rows else None

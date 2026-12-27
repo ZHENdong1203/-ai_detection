@@ -36,17 +36,17 @@ def render():
     st.caption(f"来源有效配对 {pred['n']}（Unsure 单独类别）；异常有效配对 {anomaly['n']}。维度统计仅比较双方均有证据记录的任务，未记录不等于确认无异常。")
     df=pd.DataFrame(detail)
     if not df.empty:
-        st.dataframe(pd.crosstab(df['A01'],df['A02']),use_container_width=True)
-        st.dataframe(pd.DataFrame(dims),hide_index=True,use_container_width=True)
+        st.dataframe(pd.crosstab(df['A01'],df['A02']),width="stretch")
+        st.dataframe(pd.DataFrame(dims),hide_index=True,width="stretch")
         st.bar_chart(pd.DataFrame(dims).set_index('维度')[['agreement','Jaccard']])
-        st.dataframe(df[df['A01']!=df['A02']],hide_index=True,use_container_width=True)
+        st.dataframe(df[df['A01']!=df['A02']],hide_index=True,width="stretch")
         st.download_button('下载双人一致性明细',df.to_csv(index=False).encode('utf-8-sig'),'agreement.csv','text/csv')
     st.info('以下分布使用全部已匹配的标注，仅用于描述性分析；样本是目的性抽样，不代表总体发生率。')
     try:dist,totals=distribution(matched)
     except Exception as exc:st.error(f'证据统计失败：{exc}');return
     st.subheader('① V1–V7 异常分布')
     st.caption(f'分母：AI {totals["AI"]} 张、Human {totals["Human"]} 张。每张图片在每个维度最多计数一次；只计明确标注为 anomaly 的证据。')
-    st.dataframe(pd.DataFrame(dist),hide_index=True,use_container_width=True,
+    st.dataframe(pd.DataFrame(dist),hide_index=True,width="stretch",
                  column_config={'AI异常比例':st.column_config.NumberColumn(format='%.3f',help='0–1 之间的小数比例'),
                                 'Human异常比例':st.column_config.NumberColumn(format='%.3f')})
     chart=pd.DataFrame([{'维度':r['维度'],'AI':r['AI异常比例'],'Human':r['Human异常比例']} for r in dist]).set_index('维度')
@@ -64,14 +64,14 @@ def render():
         if table:
             st.caption('各单元格是该混淆类别中出现该异常的去重图片数。注意 FN/FP 数量会受到该组样本总数影响。')
             st.write('匹配的混淆类别分母：'+' · '.join(f'{k} {counts[k]}' for k in ('TP','FN','FP','TN')))
-            st.dataframe(pd.DataFrame(table),hide_index=True,use_container_width=True)
+            st.dataframe(pd.DataFrame(table),hide_index=True,width="stretch")
             rate_rows=[{'维度':r['维度'],**{k:r[k+'组内比例'] for k in ('TP','FN','FP','TN')}} for r in table]
             st.caption('下图为各混淆类别内部的异常占比，适合比较 FN 与 TP、FP 与 TN。')
             st.bar_chart(pd.DataFrame(rate_rows).set_index('维度'))
             if issues:st.warning('未纳入统计的图片：'+', '.join(f'{k} {v}' for k,v in issues.items()))
             st.download_button('下载 FN/FP 关联表',pd.DataFrame(table).to_csv(index=False).encode('utf-8-sig'),'evidence_baseline_association.csv','text/csv')
             with st.expander('查看逐图关联明细（仅供离线分析）'):
-                st.dataframe(pd.DataFrame(detail),hide_index=True,use_container_width=True)
+                st.dataframe(pd.DataFrame(detail),hide_index=True,width="stretch")
                 st.download_button('下载逐图关联明细',pd.DataFrame(detail).to_csv(index=False).encode('utf-8-sig'),'evidence_image_detail.csv','text/csv')
 
     st.subheader('③ 自动生成 Evidence Profile')
@@ -89,7 +89,7 @@ def render():
             before=len(dev);dev=eligible(dev,targets)
             st.write(f'过滤前 {before} 张；排除 {before-len(dev)} 张；剩余 {len(dev)} 张')
             if dev:
-                dist,_=distribution(dev);st.dataframe(pd.DataFrame(dist),use_container_width=True)
+                dist,_=distribution(dev);st.dataframe(pd.DataFrame(dist),width="stretch")
         except Exception as exc:st.error(str(exc));dev=[]
     version=st.text_input('新 Profile 版本',value='human_evidence_v2_heldout' if selected else 'human_evidence_v1')
     if st.button('从开发集自动生成并冻结 Profile',type='primary',disabled=not dev):
@@ -108,5 +108,5 @@ def render():
         st.dataframe(pd.DataFrame([{'维度':k,'名称':v.get('name'),'AI异常数':v.get('ai_observed'),
           'Human异常数':v.get('human_observed'),'AI异常比例':v.get('ai_rate'),
           'Human异常比例':v.get('human_rate'),'负责Agent':v.get('agent')}
-          for k,v in obj.get('dimensions',{}).items()]),hide_index=True,use_container_width=True)
+          for k,v in obj.get('dimensions',{}).items()]),hide_index=True,width="stretch")
         st.download_button('下载 Profile JSON',chosen.read_bytes(),chosen.name,'application/json')

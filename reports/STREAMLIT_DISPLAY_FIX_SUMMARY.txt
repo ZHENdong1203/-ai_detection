@@ -1,0 +1,46 @@
+Streamlit / PyArrow 展示层修复说明
+原始项目：fullcode(6).zip
+
+1. 人工证据对照成本表：仅对用于 st.dataframe 的临时 DataFrame 转为 Pandas string dtype，保留计数、百分比、百分点和空值；不修改 effect/cost 原始数值或 CSV 导出。
+2. 历史原始预测、标注记录、Agent 行为表：新增 arrow_safe_records，仅对无法被 Arrow 转换的 object 列转为 string，兼容列（例如数值列）保持原类型。
+3. 82 处运行项目中的 use_container_width=True 改为 width="stretch"；保留 partner_reference 原始伙伴代码（仅供查看）。
+4. requirements.txt 仅将 Streamlit 最低版本提升至 1.52；其余依赖不变。
+5. 删除可重新生成的 Python __pycache__（含 pyc），保留源代码和所有原包内容；不引入测试生成的临时文件。
+6. 无需重新运行已保存且完整的实验；本压缩包不包含原包未提供的本地 data/runs 缓存，请保留本地目录并覆盖更新。
+
+校验：
+- Python 语法检查：110 个 .py 文件。
+- 原始 ArrowInvalid 已用计数 151 和字符串 94.38% 复现。
+- PyArrow 25.0.1 / pandas 2.2.3：3 项新增回归通过，含 CSV 数值与原始字典不变检查。
+- Streamlit 1.52.0：6 类组件 width 参数检查通过；真实 AppTest 两张表、按钮及下载按钮渲染无异常；app.py 首页启动无异常。
+- 离线全量单元测试：Ran 104 tests in 57.377s。
+- 未调用真实模型 API，未重新运行用户本地实验。
+- 冻结样本、历史报告及未修改的非缓存文件与原包逐字节一致。
+
+修改文件（21）：
+app.py
+evaluation_ui.py
+requirements.txt
+detection/ablation_dashboard.py
+detection/agent_dashboard.py
+detection/agent_pages.py
+detection/baseline_result_ui.py
+detection/enhanced_baseline_ui.py
+detection/enhancement_comparison_ui.py
+detection/error_analysis_ui.py
+detection/evidence_analysis_ui.py
+detection/four_baseline_ui.py
+detection/multi_agent_ui.py
+detection/pairing_ui.py
+detection/sample_set_ui.py
+detection/sampling_ui.py
+detection/simple_experiment_ui.py
+detection/v7_agent_ui.py
+detection/v7_ui.py
+detection/v8_agent_ui.py
+detection/visual_analysis_ui.py
+
+新增文件：
+detection/ui_display.py
+test_streamlit_display.py
+reports/STREAMLIT_DISPLAY_FIX_SUMMARY.txt

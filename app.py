@@ -36,7 +36,7 @@ def records():
 
 def show_image(path, **kwargs):
     file=core.ROOT/path
-    if file.is_file():st.image(str(file),use_container_width=True,**kwargs)
+    if file.is_file():st.image(str(file),width="stretch",**kwargs)
     else:st.warning('图片文件不存在：'+str(path))
 
 
@@ -163,10 +163,10 @@ def comparison_panel(row, key):
                     path = core.ROOT / g['generated_path']
                     st.download_button('下载图片元数据 JSON', json.dumps(g,ensure_ascii=False,indent=2),
                                        file_name=path.stem+'.json',mime='application/json',
-                                       key=f'{key}_{cid}_{provider}_{mode}_metadata',use_container_width=True)
+                                       key=f'{key}_{cid}_{provider}_{mode}_metadata',width="stretch")
                     st.download_button('下载图片', path.read_bytes(), file_name=path.name,
                                        mime='image/png', key=f'{key}_{cid}_{provider}_{mode}_png',
-                                       use_container_width=True)
+                                       width="stretch")
     bundle = {'candidate':row, 'generations':[found[k] for k in found]}
     st.download_button('下载原图及全部生成记录 JSON', json.dumps(bundle, ensure_ascii=False, indent=2),
                        file_name=f'{cid}_comparison.json', mime='application/json', key=f'{key}_{cid}_json')
@@ -191,7 +191,7 @@ def run_job(args):
 papers, candidates, reviews, generations = records()
 page = st.sidebar.radio('工作区', ['数据概览', 'AI 图入口 · 2023 年及以前', '论文原图入口 · 2024–2025', 'AI 图检测 Benchmark'])
 st.sidebar.caption('AI 图入口处理 2023 年及以前的论文，论文原图入口独立处理 2024–2025 年论文。原图用于 AI 生成参考，不自动认定为人工绘制。')
-if st.sidebar.button('刷新数据', use_container_width=True):
+if st.sidebar.button('刷新数据', width="stretch"):
     st.rerun()
 
 if page == '论文原图入口 · 2024–2025':
@@ -224,7 +224,7 @@ elif page == '数据概览':
         table.append({'年份':year,'来源论文数':len(year_papers),'架构图候选':len(ids),
                       '审核通过原图':len(ids & approved_candidates.keys()),
                       'AI生成图片':sum(cid in ids for cid,provider,mode in successful)})
-    st.dataframe(table,hide_index=True,use_container_width=True)
+    st.dataframe(table,hide_index=True,width="stretch")
     if table:st.bar_chart({str(row['年份']):row['AI生成图片'] for row in table})
     st.download_button('下载统计 JSON',json.dumps(table,ensure_ascii=False,indent=2),'statistics.json','application/json')
     st.caption('历史 AI 生图文本可从对应原论文继承。不会重新生成图片。更新前请停止其他生成任务。')
@@ -233,7 +233,7 @@ elif page == '数据概览':
             report=backfill_generations(core.ROOT)
             st.success(f"已更新 {report['updated']} 条生成记录；文本完整 {report['complete']}/{report['total']}，仍缺失 {report['missing']}。")
             st.caption(f"已写入 {report['sidecars_written']} 个图片元数据 JSON。")
-            if report['sidecar_errors']:st.dataframe(report['sidecar_errors'],use_container_width=True)
+            if report['sidecar_errors']:st.dataframe(report['sidecar_errors'],width="stretch")
             if report['backup']: st.caption('原记录备份：'+report['backup'])
         except Exception as exc:st.error(str(exc))
     if st.button('导出已审核数据集'):

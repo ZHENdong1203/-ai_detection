@@ -19,7 +19,7 @@ def render_visual_analysis():
             try:
                 result,images=analyze(io.BytesIO(f.getvalue()),details=True,threshold=threshold)
                 cols=st.columns(2)
-                for i,(name,img) in enumerate(images.items()):cols[i%2].image(img,caption=name,use_container_width=True)
+                for i,(name,img) in enumerate(images.items()):cols[i%2].image(img,caption=name,width="stretch")
                 st.json({k:v for k,v in result.items() if k!='regions'})
                 st.dataframe(pd.DataFrame(result['regions']))
                 if result['regions']:
@@ -47,9 +47,9 @@ def render_visual_analysis():
             if errors:st.dataframe(errors)
             if rows:
                 df=pd.DataFrame(rows); df['source']=df.label.map({0:'Human',1:'AI'}); feature=st.selectbox('特征',FEATURES)
-                valid=df.dropna(subset=[feature]); st.plotly_chart(px.violin(valid,x='source',y=feature,color='source',box=True,points='all'),use_container_width=True)
-                st.plotly_chart(px.histogram(valid,x=feature,color='source',barmode='overlay',opacity=.6),use_container_width=True)
+                valid=df.dropna(subset=[feature]); st.plotly_chart(px.violin(valid,x='source',y=feature,color='source',box=True,points='all'),width="stretch")
+                st.plotly_chart(px.histogram(valid,x=feature,color='source',barmode='overlay',opacity=.6),width="stretch")
                 from sklearn.metrics import roc_auc_score,roc_curve
                 if valid.label.nunique()==2:
-                    auc=roc_auc_score(valid.label,valid[feature]); st.metric('单特征 AUROC（高值预测 AI）',f'{auc:.3f}'); fpr,tpr,_=roc_curve(valid.label,valid[feature]); st.plotly_chart(px.line(x=fpr,y=tpr,labels={'x':'FPR','y':'TPR'}),use_container_width=True)
+                    auc=roc_auc_score(valid.label,valid[feature]); st.metric('单特征 AUROC（高值预测 AI）',f'{auc:.3f}'); fpr,tpr,_=roc_curve(valid.label,valid[feature]); st.plotly_chart(px.line(x=fpr,y=tpr,labels={'x':'FPR','y':'TPR'}),width="stretch")
                 st.download_button('导出特征 CSV',df.to_csv(index=False).encode('utf-8-sig'),'visual_features.csv','text/csv')

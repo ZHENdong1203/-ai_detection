@@ -5,6 +5,7 @@ from . import fixed_cohort as cohort, simple_results as results, simple_executio
 from . import enhanced_baseline as eb, v82_agent_experiment as v8, v7
 from .baseline import model_settings
 from .baseline_result_ui import render_result_detail
+from .ui_display import arrow_safe_records
 from .benchmark import OUT, read_jsonl
 from sample_text import present
 
@@ -75,7 +76,7 @@ def show_result(entry,key):
     st.caption(f"有效预测 {f['valid']}/160 · 正确 {f['correct']}/160 · 全样本分母固定")
     if f['valid']<160: st.warning('存在失败、拒判或未完成样本；全样本指标未将其计为正确。')
     st.dataframe([{'真实标签':'Human','预测 Human':o['tn'],'预测 AI':o['fp']},
-                  {'真实标签':'AI','预测 Human':o['fn'],'预测 AI':o['tp']}],hide_index=True,use_container_width=True)
+                  {'真实标签':'AI','预测 Human':o['fn'],'预测 AI':o['tp']}],hide_index=True,width="stretch")
 
 def detail(entry,key):
     if st.checkbox('查看详细指标、误判案例及结果下载',key=key+'_show'):
@@ -93,7 +94,7 @@ def table(entries,key):
     shown=df.copy()
     for col in ('Accuracy','Macro F1','Balanced Acc','AI Recall','Human FPR','AUROC (有效样本)','Coverage'):
         shown[col]=shown[col].map(lambda x:pct(x) if pd.notna(x) else '—')
-    st.dataframe(shown,hide_index=True,use_container_width=True)
+    st.dataframe(shown,hide_index=True,width="stretch")
     st.download_button('下载汇总 CSV',df.to_csv(index=False).encode('utf-8-sig'),key+'.csv','text/csv',key=key+'_csv')
 
 def compare(agent,entries,key):
@@ -111,7 +112,7 @@ def compare(agent,entries,key):
     for k,label in columns:
         a,b=agent['full'][k],base['full'][k]
         data.append({'指标':label,'Baseline':pct(b),'Agent':pct(a),'变化（百分点）':f'{100*(a-b):+.2f}' if a is not None and b is not None else '—'})
-    st.dataframe(data,hide_index=True,use_container_width=True)
+    st.dataframe(data,hide_index=True,width="stretch")
     chart=pd.DataFrame({'Baseline':{label:base['full'][k] for k,label in columns[:4]},'Agent':{label:agent['full'][k] for k,label in columns[:4]}})
     st.bar_chart(chart)
     audit=results.paired(agent,base)
@@ -169,7 +170,7 @@ def agent_effect(entry,entries,key,ablation=False):
         df=pd.DataFrame(rows);shown=df.copy()
         for c in ('Accuracy','Macro F1','Balanced Acc','AI Recall','Human FPR','AUROC (有效样本)','Coverage'):
             shown[c]=shown[c].map(lambda v:pct(v) if pd.notna(v) else '—')
-        st.dataframe(shown,hide_index=True,use_container_width=True)
+        st.dataframe(shown,hide_index=True,width="stretch")
         st.download_button('下载版本对比 CSV',df.to_csv(index=False).encode('utf-8-sig'),'agent_versions.csv','text/csv',key=key+'_versions_csv')
         st.caption('V8.1 与 V8.2 的规划输入也不同，跨版本差异仅为整体架构对比，不能单独归因于人工证据。')
     pairs=results.human_evidence_pairs(entries,entry)
@@ -191,20 +192,23 @@ def agent_effect(entry,entries,key,ablation=False):
     for k,label in results.EFFECT_METRICS:
         data=effect['metrics'][k]
         rows.append({'指标':label,'人工证据关闭':pct(data['off']),'人工证据开启':pct(data['on']),'变化（百分点）':pp(data['delta'])})
-    st.dataframe(rows,hide_index=True,use_container_width=True)
+    st.dataframe(rows,hide_index=True,width="stretch")
     pair=effect['paired'];lo,hi=pair['paper_cluster_bootstrap_ci95']
     delta=effect['metrics']['accuracy']['delta']
     direction='提高' if delta>0 else '下降' if delta<0 else '持平'
     st.write(f"开启人工证据后，Accuracy {direction} {abs(delta)*100:.2f} 个百分点；修正 {pair['fixed']} 张、新增误判 {pair['regressed']} 张，共 {effect['changed_predictions']} 张预测改变。")
     st.caption(f"同批共同有效样本 {effect['n']} 张 · 按论文/来源分组 bootstrap 95% CI [{lo*100:+.2f}, {hi*100:+.2f}] pp · 图像级 McNemar p={pair['mcnemar_exact_image_level_p']:.4g}（探索性）")
     st.caption('Human FPR 下降代表更少的人类图误报。分组区间条件于本批预测，不代表独立测试或模型随机性；开发集不得当作独立测试结论。')
-    st.dataframe([{'真实类别':name,'关闭错误→开启正确':d['fixed'],'关闭正确→开启错误':d['regressed']} for name,d in effect['per_class'].items()],hide_index=True,use_container_width=True)
+    st.dataframe([{'真实类别':name,'关闭错误→开启正确':d['fixed'],'关闭正确→开启错误':d['regressed']} for name,d in effect['per_class'].items()],hide_index=True,width="stretch")
     labels={'api_calls':'逻辑 API 次数','optional_tool_calls':'补充工具次数','prompt_tokens':'Prompt tokens','completion_tokens':'Completion tokens','review_calls':'反思调用次数','review_rate':'反思触发率'}
     cost=[]
     for k,d in effect['cost'].items():
         cost.append({'项目':labels[k],'关闭':pct(d['off']) if k=='review_rate' else d['off'],'开启':pct(d['on']) if k=='review_rate' else d['on'],'变化':pp(d['delta'])+' pp' if k=='review_rate' else d['delta']})
     with st.expander('人工证据带来的调用与工具成本'):
-        st.dataframe(cost,hide_index=True,use_container_width=True)
+        # The same display column contains counts/tokens and formatted percentages.
+        # Convert only this view, keeping effect['cost'] numeric for CSV export.
+        cost_df=pd.DataFrame(cost).astype('string')
+        st.dataframe(cost_df,hide_index=True,width="stretch")
         st.caption('逻辑路径开销；实际嵌套训练候选的并集采集可能产生额外调用。')
     export={'off_run':effect['off_run'],'on_run':effect['on_run'],'stage':effect['stage'],'n':effect['n'],
             'fixed':pair['fixed'],'regressed':pair['regressed'],'changed':effect['changed_predictions'],
@@ -267,7 +271,7 @@ def agent(ablation=False):
                 else:
                     ex=metrics.get('execution',{})
                     st.warning(f"证据已收齐 {ex.get('evidence_complete',0)}/160；使用相同实验 ID 继续运行。")
-                    if ex.get('failures'):st.dataframe(ex['failures'],use_container_width=True)
+                    if ex.get('failures'):st.dataframe(ex['failures'],width="stretch")
         except Exception as exc:st.error('运行中断：'+str(exc))
     entries=results.catalog()
     full=[e for e in entries if results.agent_setting(e['config']) is not None]
@@ -298,7 +302,7 @@ def agent(ablation=False):
             except (OSError,ValueError,KeyError,TypeError):continue
         if behavior:
             st.markdown('**Agent 执行与逐图配对诊断**')
-            st.dataframe(behavior,hide_index=True,use_container_width=True)
+            st.dataframe(arrow_safe_records(behavior),hide_index=True,width="stretch")
             st.caption('逻辑 API 次数是各组持有的预测路径成本，实际采集还包含嵌套训练折候选证据；不按准确率修改结果。')
             st.download_button('下载 Agent 行为与配对 CSV',pd.DataFrame(behavior).to_csv(index=False).encode('utf-8-sig'),'agent_behavior.csv','text/csv',key=key+'_behavior')
 
@@ -317,7 +321,7 @@ def agent(ablation=False):
                 from .human_evidence_knowledge import RUBRIC
                 checks=m.get('cost',{}).get('human_evidence_checks',{})
                 if checks:
-                    st.dataframe([{'阶段':phase,'维度':k,'名称':RUBRIC[k]['name'],**{status:counts.get(status,0) for status in ('present','absent','uncertain','not_assessed')}} for phase,ds in checks.items() for k,counts in ds.items()],hide_index=True,use_container_width=True)
+                    st.dataframe([{'阶段':phase,'维度':k,'名称':RUBRIC[k]['name'],**{status:counts.get(status,0) for status in ('present','absent','uncertain','not_assessed')}} for phase,ds in checks.items() for k,counts in ds.items()],hide_index=True,width="stretch")
                 st.caption('模型检查记录是预测证据，不是人工真值；未检查不计作无异常。')
                 if st.button('核对人工双方共同记录的异常（仅事后分析）',key=key+'_human_audit_'+entry['name']):
                     from .human_evidence_knowledge import posthoc_positive_audit
@@ -326,7 +330,7 @@ def agent(ablation=False):
                 audit=st.session_state.get(key+'_human_audit_result_'+entry['name'])
                 if audit:
                     st.caption(f"共同标注且预测有效的图片：{audit['matched_joint_images']} 张。只核对双方确认的异常；未标注维度不是负例。")
-                    st.dataframe(audit['rows'],hide_index=True,use_container_width=True)
+                    st.dataframe(audit['rows'],hide_index=True,width="stretch")
                     st.download_button('下载人工证据对照 CSV',pd.DataFrame(audit['rows']).to_csv(index=False).encode('utf-8-sig'),'human_evidence_audit.csv','text/csv',key=key+'_human_csv_'+entry['name'])
 
     except (OSError,ValueError,TypeError,KeyError):pass
