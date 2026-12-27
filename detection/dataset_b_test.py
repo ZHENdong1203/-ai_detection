@@ -24,13 +24,16 @@ def model_options():
                 if not variants:
                     continue
                 options[str(path)]={'path':path,'version':version,'baseline':core['baseline'],
-                                     'schema':core['schema'],'variants':variants,'sha':model['model_sha256']}
+                                     'schema':core['schema'],'variants':variants,'sha':model['model_sha256'],
+                                     'profile':{k:(model.get('human_evidence_profile') or {}).get(k) for k in ('mode','source_count','focused_dimensions')},
+                                     'external_empirical':model.get('external_empirical')}
             except (OSError,ValueError,TypeError,KeyError):
                 continue
     return options
 
 def run_id(samples, option, variant):
-    return 'b_'+option['version'].replace('.','').lower()+'_'+v7.digest(
+    prefix='b_v82emp_' if option.get('external_empirical') else 'b_'+option['version'].replace('.','').lower()+'_'
+    return prefix+v7.digest(
         [samples[0]['sample_set_id'],option['sha'],variant])[:12]
 
 def run_test(samples,option,variant,progress=None,notify=None):
@@ -49,8 +52,24 @@ def run_test(samples,option,variant,progress=None,notify=None):
     config=base_config(samples,provider,mode)
     runner.fusion.validate_target(samples,model,option['schema'],{k:config[k] for k in v7.BASE_KEYS},(variant,'v7'))
     name=run_id(samples,option,variant)
+    extra={}
+    if model.get('external_empirical'):
+        if not option.get('external_empirical'):raise ValueError('实证模型元数据不一致，请刷新页面')
+        # Prefer the exact parent B Direct VLM (not the parent's Agent outputs).
+        # The baseline choice is locked on first run; do not switch on resume.
+        from . import v8_agent_experiment as old
+        stage=OUT/runner.STAGE_DIR/name/'run_config.json'
+        if stage.is_file():
+            source=v7.load_json(stage)['baseline_source']
+            if source!='fresh_vlm':extra['baseline_path']=source
+        else:
+            parent_name=run_id(samples,{'version':'V8.2','sha':model['external_empirical']['parent_model_sha256']},'full')
+            parent_baseline=OUT/'runs'/(parent_name+'_baseline')
+            if (parent_baseline/'predictions.jsonl').is_file():
+                old.load_history(parent_baseline,config,samples)
+                extra['baseline_path']=parent_baseline
     result=runner.run_many(samples,provider,(variant,),name,progress,notify,
-                           schema=option['schema'],frozen_model_path=option['path'],input_mode=mode)
+                           schema=option['schema'],frozen_model_path=option['path'],input_mode=mode,**extra)
     return name,result
 
 def result_groups():
@@ -92,6 +111,9 @@ def summarize(group):
     expected={s['image_id']:s for s in group['samples']}
     rows=[];by_variant={}
     labels={'baseline':'Direct VLM','v7':'V7 Anchor','full':'Agent Full','no_human_evidence':'Agent（关闭人工证据）'}
+    profile=group['config'].get('human_evidence_profile') or {}
+    if group['config'].get('external_empirical'):labels['full']='Agent Empirical Profile'
+    elif profile.get('mode')=='rubric_only':labels['full']='Agent Full (Rubric-only)'
     for variant, item in group['results'].items():
         records=item['rows']
         valid=[r for r in records if state(r,expected[r['image_id']]) in ('wrong','correct')]
@@ -113,3 +135,25 @@ def summarize(group):
             comparisons.append({'方法':labels.get(key,key),'共同有效':len(common),'纠正':corrected,'新增误判':regressed,
                                 'McNemar p（探索性）':mcnemar(corrected,regressed) if common else None})
     return rows,by_variant,comparisons
+
+
+def empirical_parent_comparison(group,groups):
+    """Read-only paired comparison against the *precommitted* parent, never rank/select models."""
+    plan=group['config'].get('external_empirical')
+    if not plan or 'full' not in group['results']:return None
+    name=run_id(group['samples'],{'version':'V8.2','sha':plan['parent_model_sha256']},'full')
+    parent=groups.get(('V8.2',name))
+    if not parent or 'full' not in parent['results']:return None
+    if parent['config'].get('frozen_model_sha256')!=plan['parent_model_sha256'] or parent['config']['baseline']!=group['config']['baseline']:
+        return None
+    if {r['image_id']:v7.identity(r) for r in parent['samples']}!={r['image_id']:v7.identity(r) for r in group['samples']}:return None
+    from .paired_evaluation import mcnemar,state
+    a,ad,_=summarize(parent);b,bd,_=summarize(group)
+    expected={r['image_id']:r for r in group['samples']}
+    ar=ad['full']['valid'];br=bd['full']['valid'];common=set(ar)&set(br)
+    fixed=sum(state(ar[i],expected[i])=='wrong' and state(br[i],expected[i])=='correct' for i in common)
+    regressed=sum(state(ar[i],expected[i])=='correct' and state(br[i],expected[i])=='wrong' for i in common)
+    left=next(r for r in a if r['配置']=='full');right=next(r for r in b if r['配置']=='full')
+    return {'parent_run':name,'rows':[left,right],'common':len(common),'fixed':fixed,'regressed':regressed,
+            'mcnemar_p':mcnemar(fixed,regressed) if common else None,
+            'same_direct_predictions':group['config'].get('baseline_source')==str((parent['results']['baseline']['folder']).resolve()) if 'baseline' in parent['results'] else False}

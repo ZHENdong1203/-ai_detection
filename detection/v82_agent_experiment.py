@@ -23,7 +23,7 @@ def _folder(name,variant):
     return OUT/'runs'/(name if variant=='full' else name+'_'+variant)
 
 def run_many(samples,provider,variants,run_name,progress=None,notify=None,schema=v7.NATIVE,
-             frozen_model_path=None,baseline_path=None,input_mode='image_only',cached_only=False):
+             frozen_model_path=None,baseline_path=None,input_mode='image_only',cached_only=False,external_fit=None):
     _safe_name(run_name);stage=OUT/STAGE_DIR/run_name
     if any((OUT/d/run_name/'run_config.json').is_file() for d in ('v8_agent_runs','v81_agent_runs')):raise ValueError('此 ID 属于历史 V8，请使用新 V8.2 ID')
     saved=v7.load_json(stage/'run_config.json') if (stage/'run_config.json').is_file() else None
@@ -60,11 +60,22 @@ def run_many(samples,provider,variants,run_name,progress=None,notify=None,schema
     use_guided=bool(set(variants)-{'v7','fixed_tools','no_human_evidence'})
     # Do not inspect local annotation records when every selected variant is
     # unguided. An existing run/frozen model always retains its original profile.
-    profile=model['human_evidence_profile'] if model else saved['human_evidence_profile'] if saved else knowledge.build(samples) if use_guided else knowledge.disabled_profile()
-    knowledge.validate(profile,samples)
+    if model is not None:profile=model['human_evidence_profile']
+    elif saved is not None:profile=saved['human_evidence_profile']
+    elif external_fit is not None:profile=external_fit['profile']
+    else:profile=knowledge.build(samples) if use_guided else knowledge.disabled_profile()
+    if external_fit is not None:
+        from . import external_empirical as ext
+        if dataset!='A' or model is not None or not run_name.startswith(ext.PREFIX) or variants!=('v7','full'):
+            raise ValueError('实证开发只允许独立 ID、A 开发集及 Full 配置')
+        if profile!=external_fit['profile']:raise ValueError('历史实证 Profile 不一致')
+        ext.validate_plan(external_fit['plan'],samples,profile)
+    else:
+        if (stage/'external_plan.json').is_file():raise ValueError('实证开发请从 Dataset B 页面恢复')
+        knowledge.validate(profile,samples)
     if 'no_annotation_focus' in variants and not profile['focused_dimensions']:
         raise ValueError('没有安全标注产生的优先维度，无需执行 Rubric Only 消融（与 Full 等价）')
-    mode='development_nested_oof' if model is None else 'dataset_b_frozen_test'
+    mode='external_empirical_development_only' if external_fit is not None else 'development_nested_oof' if model is None else 'dataset_b_frozen_test'
     targets=[_folder(run_name,k) for k in ('baseline',*variants)]
     path_preflight([flat_checkpoint(stage,'example','example'),stage/'frozen_model.json',*[p/'predictions.jsonl' for p in targets]])
     for p in targets:
@@ -79,6 +90,8 @@ def run_many(samples,provider,variants,run_name,progress=None,notify=None,schema
                'history_digest':saved['history_digest'] if saved else v7.digest([prior[k] for k in sorted(prior)]) if prior else None,
                'frozen_model_sha256':model['model_sha256'] if model else None,
                'context_input_digest':v7.digest([v7.context_input_sha256(s) for s in samples]) if input_mode=='context_aware' else None}
+    if external_fit is not None:signature['external_empirical']=external_fit['plan']
+    elif model is not None and 'external_empirical' in model:signature['external_empirical']=model['external_empirical']
     if saved and saved!=signature:raise ValueError('历史 V8.2 协议/配置不匹配')
     v7.write_json(stage/'run_config.json',signature,immutable=True)
     new={'new_model_steps_this_invocation':0,'new_api_attempts_on_successful_steps':0,'new_local_tool_steps':0,'cache_step_hits':0}
@@ -151,7 +164,7 @@ def run_many(samples,provider,variants,run_name,progress=None,notify=None,schema
     if cached_only and signature['history_digest'] and v7.digest([outcomes[i]['base']['row'] for i in sorted(outcomes)])!=signature['history_digest']:raise ValueError('历史 Baseline 完整记录哈希不一致')
     core=v7.make_bundle(conf,[outcomes[s['image_id']]['item'] for s in samples],schema,'live_collection',True)
     prepared=fusion.prepare(core,model)
-    required=fusion.required_reviews(prepared,outcomes,variants)
+    required=fusion.required_reviews({**prepared,'rounds':[]} if external_fit is not None else prepared,outcomes,variants)
     consecutive=0
     for i,s in enumerate(samples):
         iid=s['image_id'];o=outcomes[iid]
@@ -173,6 +186,18 @@ def run_many(samples,provider,variants,run_name,progress=None,notify=None,schema
          'collected':{i:{'initial':o['initial'],'reviewed':o['reviewed']} for i,o in outcomes.items()}}
     obj['bundle_sha256']=v7.digest(obj)
     v7.write_json(stage/'bundle.json',obj,immutable=True)
+    if external_fit is not None:
+        # The full A annotation pool may overlap A fitting samples. Only final
+        # development parameters are published; no misleading A OOF predictions.
+        xx,_=fusion.matrix(prepared,outcomes,'full',range(n),prepared['freeze'])
+        frozen={'version':fusion.VERSION,'protocol':fusion.PROTOCOL,'core_model':v7.fit_frozen(core),
+                'residual_models':{'full':fusion.fit(xx,prepared['freeze'],prepared['y'])},
+                'training_sample_set_id':sid,'training_evidence_sha256':obj['bundle_sha256'],
+                'human_evidence_profile':profile,'external_empirical':external_fit['plan']}
+        frozen['model_sha256']=v7.digest(frozen)
+        v7.write_json(stage/'frozen_model.json',frozen,immutable=True)
+        log('实证 Profile 开发拟合完成；仅冻结模型，不发布 A 评测结果。')
+        return {}
     report,pred,states,frozen=fusion.evaluate(core,prepared,outcomes,variants,model)
     report['bundle_sha256']=obj['bundle_sha256']
     if model is not None:
@@ -257,6 +282,7 @@ def run_many(samples,provider,variants,run_name,progress=None,notify=None,schema
 def publish_saved_run(name,progress=None,notify=None):
     _safe_name(name);sig=v7.load_json(OUT/STAGE_DIR/name/'run_config.json')
     if sig.get('runner')!=RUNNER_VERSION or sig.get('protocol')!=fusion.PROTOCOL:raise ValueError('不兼容的 V8.2 协议')
+    if sig.get('evaluation_mode')=='external_empirical_development_only':raise ValueError('实证开发请使用 Dataset B 页面继续原配置')
     conf=sig['baseline'];samples=sm.samples_for(conf['sample_set_id'],verify=True)
     model_path=None
     if sig.get('frozen_model_sha256'):

@@ -1,0 +1,12 @@
+External empirical profile upgrade based on fullcode(7).zip
+
+Verification completed:
+- Python compileall: passed.
+- python -m unittest test_external_empirical test_dataset_b test_v82_agent test_configurable_agent_ui test_agent_run_catalog test_baseline_result_ui test_simple_experiments test_v81_agent
+  44 tests, 36.581 seconds, OK. Mocked model calls; no external API billing.
+- Uploaded current frozen_model.json: V8.2 protocol, model_sha256, rubric_sha256 and profile_sha256 all verified against upgraded code. Its mode remains rubric_only and source_count=0. No mutation.
+- Synthetic A/B test (30 samples per cohort, eight valid paired annotations): legacy A filter excludes overlapping annotations; simulated interrupted legacy B resumes same ID and same config bytes; new A-only calibration constructs eight independent sources and V1 focus; no A evaluation results published; new B uses independent b_v82emp_ ID; A/B historical Direct VLM reuse; no fitting in B; new B resumes without repeated API calls; both historical B and new B results discoverable; paired comparison uses predetermined parent. Target commitment ignores reference labels and rejects other target sources.
+- Original archive byte comparison (non-cache files): only four existing Python files changed, no original files missing; added one Python module, one test, guide, and this report. Original frozen_160 files and historical report files are byte-identical.
+- Test Dataset B metadata was rebuilt from the user's supplied source files into a temporary testing directory (300 samples). No runtime data, models or user prediction logs are shipped in the patch.
+
+Limitations: user-local 160/250/300 image bytes, A annotation logs, active B checkpoints, and API credentials are not accessible here. Real model fitting/inference and actual number of eligible sources/focus dimensions have not been run. An empirical result is not guaranteed to improve. B labels are expert reference judgments, not provenance ground truth. No automatic B01/B02 offline rescoring is added in this patch.

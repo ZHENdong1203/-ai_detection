@@ -153,4 +153,7 @@ def validate_target(samples,model,schema,base,variants):
     if not (set(variants)-{'v7'})<=set(model['residual_models']):raise ValueError('frozen model lacks ablation variants')
     for v in set(variants)-{'v7'}:validate_params(model['residual_models'][v])
     knowledge.validate(model['human_evidence_profile'],samples)
+    if 'external_empirical' in model:
+        from .external_empirical import validate_test
+        validate_test(model,samples)
     v7.validate_frozen_target(samples,model['core_model'],schema,base,'actual_frozen_image_bytes')

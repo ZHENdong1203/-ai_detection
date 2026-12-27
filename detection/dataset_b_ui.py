@@ -36,11 +36,15 @@ def render():
         else:
             def fmt(k):
                 m=options[k];c=m['baseline']
-                return f'{m["version"]} · {c["model"]} · {c["input_mode"]} · {Path(k).parent.name}'
+                tag=' · Empirical Profile' if m.get('external_empirical') else ' · Rubric-only' if m.get('profile',{}).get('mode')=='rubric_only' else ''
+                return f'{m["version"]}{tag} · {c["model"]} · {c["input_mode"]} · {Path(k).parent.name}' 
             choice=st.selectbox('已冻结的 Dataset A 模型（先验选定，不根据 B 表现选模型）',list(options),format_func=fmt,key='dataset_b_model')
             option=options[choice]
             variant=st.selectbox('已冻结的 Agent 配置',option['variants'],format_func=lambda k:'Full' if k=='full' else '关闭人工证据',key='dataset_b_variant')
             base=option['baseline']
+            profile=option.get('profile',{})
+            if option['version']=='V8.2':
+                st.caption(f"实际人工证据模式：{profile.get('mode') or '未知'} · 独立来源 {profile.get('source_count')} 张 · 优先维度 {', '.join(profile.get('focused_dimensions') or []) or '无'}")
             st.caption(f'模型：{base["model"]} · 输入：{base["input_mode"]} · 自动输出 Direct VLM、V7 Anchor 与所选 Agent。')
             if base['input_mode']=='context_aware':
                 st.warning('此模式使用清单中原始候选图附带的 caption/method_context；请确认与 A 的输入协议相符后再运行。仅图像模式需选择已冻结的 image_only 模型。')
@@ -60,6 +64,20 @@ def render():
                             st.dataframe(pd.DataFrame(failures),hide_index=True,width='stretch')
                 except Exception as exc:
                     st.error(str(exc))
+            if option['version']=='V8.2' and not option.get('external_empirical') and 'full' in option['variants']:
+                with st.expander('新增：实证人工证据 Profile（独立开发拟合）'):
+                    st.write('使用 A01/A02 的开发标注构建与 B 来源隔离的 Profile，在原冻结 A 样本上重新拟合 Full；不发布 A 的评测指标，不读取 B 参考标签进行拟合。完成后在上方选择新的 Empirical Profile 模型进行 B 测试。')
+                    st.warning('保留当前及历史实验不变。此步骤可能新增 A 的 Planner/Review API 调用；B 测试另行运行。如果已依据 B 表现修改方案，应将新结果视为探索性。')
+                    emp_ack=st.checkbox('确认仅使用 A 开发数据拟合，不依据 B 的结果筛选证据或参数',key='dataset_b_emp_ack')
+                    if st.button('构建 / 继续实证 Profile 模型',disabled=bool(missing) or not emp_ack,key='dataset_b_emp_fit'):
+                        from .external_empirical import prepare_model
+                        bar2=st.progress(0);msg=st.empty()
+                        try:
+                            samples=b.freeze_all(manifest,image_dir)
+                            name,path=prepare_model(option,samples,lambda i,n:bar2.progress(i/n),lambda m:msg.caption(str(m)))
+                            if path:st.success('冻结完成：'+name+'。刷新页面，在模型列表选择 Empirical Profile。')
+                            else:st.warning('开发拟合尚未完成，保留断点。使用相同父模型和图片目录继续。')
+                        except Exception as exc:st.error(str(exc))
     st.divider()
     st.subheader('Dataset B 历史结果')
     groups=test.result_groups()
@@ -74,6 +92,11 @@ def render():
     conf=group['config']['baseline']
     st.caption(f'{conf["model"]} · {conf["input_mode"]} · 固定测试分母 {len(group["samples"])} 张；'
                'Accuracy、Macro F1、Recall 按完整样本计算，AUROC 与 Precision 按有效预测计算。')
+    profile=group['config'].get('human_evidence_profile') or {}
+    if profile:
+        st.caption(f"历史实际人工证据：{profile.get('mode')} · 来源 {profile.get('source_count')} 张 · 优先维度 {', '.join(profile.get('focused_dimensions') or []) or '无'}")
+    if group['config'].get('external_empirical'):
+        st.info('实证 Profile 外部实验：以预先固定的 A 开发知识及 B 来源运行；若 B 结果参与过方案选择，仅作探索性解释。')
     rows,details,pairs=test.summarize(group)
     df=pd.DataFrame(rows)
     metric_cols=['Coverage','Accuracy','Macro F1','Balanced Accuracy','AI Recall','AI Precision（有效）','Human FPR','AUROC（有效）']
@@ -91,6 +114,13 @@ def render():
     if pairs:
         st.caption('共同有效样本的与 Direct VLM 配对结果；不补算缺失预测。')
         st.dataframe(pd.DataFrame(pairs),hide_index=True,width='stretch')
+    comparison=test.empirical_parent_comparison(group,groups)
+    if comparison:
+        st.subheader('实证 Profile 与预先指定父模型对照')
+        st.caption('固定同一 B 样本；不依据表现选取对照。指标均以人工参考标签为基准。')
+        st.dataframe(pd.DataFrame(comparison['rows']),hide_index=True,width='stretch',column_config={k:st.column_config.NumberColumn(format='percent') for k in metric_cols})
+        st.caption(f"共同有效 {comparison['common']} · 纠正 {comparison['fixed']} · 新增误判 {comparison['regressed']} · McNemar p（探索性） {comparison['mcnemar_p']}")
+        if not comparison['same_direct_predictions']:st.warning('实证实验未确认复用父模型的同一 Direct VLM 预测；差异可能包含初始推理波动。')
     st.download_button('下载指标 CSV',df.to_csv(index=False).encode('utf-8-sig'),'dataset_b_metrics.csv','text/csv')
     if pairs:
         st.download_button('下载配对比较 CSV',pd.DataFrame(pairs).to_csv(index=False).encode('utf-8-sig'),'dataset_b_paired.csv','text/csv')
