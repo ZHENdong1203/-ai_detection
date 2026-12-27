@@ -11,6 +11,7 @@ from .benchmark import read_jsonl
 
 V8='v8_adaptive_visual_agent'
 V81='v81_conflict_visual_agent'
+V82='v82_human_evidence_visual_agent'
 V7='v7_quantitative_agent'
 
 def read_config(folder):
@@ -22,6 +23,7 @@ def read_config(folder):
 
 def _version(obj):
     version=obj.get('prompt_version')
+    if version==V82 or obj.get('v82_stage_run_id'):return 'V8.2'
     if version==V81 or obj.get('v81_stage_run_id'):return 'V8.1'
     if version==V8 or obj.get('v8_stage_run_id'):
         return 'V8'
@@ -33,13 +35,13 @@ def agent_version(conf, rows=()):
     """Return a display version, or None for non-Agent results."""
     if conf.get('method') in ('baseline','enhanced_baseline'):
         return None
-    if conf.get('method')=='multi_agent' or conf.get('prompt_version') in (V7,V8,V81):
+    if conf.get('method')=='multi_agent' or conf.get('prompt_version') in (V7,V8,V81,V82):
         return _version(conf)
     # Unconfigured legacy files only: inspect all records, not an arbitrary
     # prefix or just the first three successes.
     for r in rows:
         if not isinstance(r,dict):continue
-        if r.get('prompt_version') in (V7,V8,V81) or isinstance(r.get('agent_trace'),dict):
+        if r.get('prompt_version') in (V7,V8,V81,V82) or isinstance(r.get('agent_trace'),dict):
             return _version(r)
     return None
 
@@ -74,9 +76,9 @@ def run_title(name,entry):
     conf=entry['config']
     version=entry['version'] or 'Baseline'
     ablation=conf.get('ablation')
-    if version in ('V8','V8.1'):
+    if version in ('V8','V8.1','V8.2'):
         variant={'full':'Full Agent','v7':'V7 对照','no_planning':'No Planning',
-                 'no_reflection':'No Reflection','no_conflict_gate':'No Conflict Gate','fixed_tools':'Fixed Tools'}.get(ablation,ablation or 'Agent')
+                 'no_reflection':'No Reflection','no_conflict_gate':'No Conflict Gate','fixed_tools':'Fixed Tools','no_human_evidence':'No Human Evidence','no_annotation_focus':'Rubric Only'}.get(ablation,ablation or 'Agent')
     else:
         variant=ablation or 'Agent'
     mode={'image_only':'Image-only','context_aware':'Caption-Context'}.get(conf.get('input_mode'),'未知输入')

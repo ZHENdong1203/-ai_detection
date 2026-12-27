@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 from . import fixed_cohort as cohort, simple_results as results, simple_execution as execution
-from . import enhanced_baseline as eb, v81_agent_experiment as v8, v7
+from . import enhanced_baseline as eb, v82_agent_experiment as v8, v7
 from .baseline import model_settings
 from .baseline_result_ui import render_result_detail
 from .benchmark import OUT, read_jsonl
@@ -120,7 +120,7 @@ def compare(agent,entries,key):
     st.write(f"全样本 Accuracy {'提高' if delta>0 else '下降' if delta<0 else '持平'} {abs(delta):.2f} 个百分点。")
     if agent['full']['valid']<160 or base['full']['valid']<160: st.warning('存在无效预测；共同有效样本检验不能替代全样本比较。')
     if c['model']!=base['config']['model']:st.caption('模型不同，结果仅为方法间比较，不单独归因于 Agent。')
-    st.caption('Dataset A 为开发集，使用分组 OOF（V8.1 为嵌套分组门控）；不作为独立测试集结论。')
+    st.caption('Dataset A 为开发集，使用分组 OOF（V8.1/V8.2 为嵌套分组门控）；不作为独立测试集结论。')
 
 def baseline():
     st.header('Baseline 实验')
@@ -159,9 +159,70 @@ def baseline():
     st.caption('每个方法、模型、输入、Prompt 和文本版本取最新完整实验；没有完整实验则列出最新部分结果。全样本指标以 160 张为分母，不按得分挑选。')
     table(results.latest_methods(entries),'baseline_summary')
 
+def agent_effect(entry,entries,key,ablation=False):
+    """A descriptive version overview and a strictly matched V8.2 evidence contrast."""
+    st.subheader('Agent 版本与人工证据效果')
+    matching=results.version_overview(entries,entry)
+    if matching:
+        st.caption('同一模型、冻结图片、输入和评估模式；每种配置默认取最新完整结果，当前选中实验优先，不按准确率筛选。')
+        rows=[{**metric_row(e),'人工证据配置':results.AGENT_SETTING_LABELS[results.agent_setting(e['config'])]} for e in matching]
+        df=pd.DataFrame(rows);shown=df.copy()
+        for c in ('Accuracy','Macro F1','Balanced Acc','AI Recall','Human FPR','AUROC (有效样本)','Coverage'):
+            shown[c]=shown[c].map(lambda v:pct(v) if pd.notna(v) else '—')
+        st.dataframe(shown,hide_index=True,use_container_width=True)
+        st.download_button('下载版本对比 CSV',df.to_csv(index=False).encode('utf-8-sig'),'agent_versions.csv','text/csv',key=key+'_versions_csv')
+        st.caption('V8.1 与 V8.2 的规划输入也不同，跨版本差异仅为整体架构对比，不能单独归因于人工证据。')
+    pairs=results.human_evidence_pairs(entries,entry)
+    if not pairs:
+        st.info('暂无同批、同条件的 V8.2 人工证据开启/关闭完整结果。请选择消融实验中的“人工证据专项对照”。')
+        return
+    options={on['name']:(on,off) for on,off in pairs}
+    chosen=st.selectbox('人工证据专项结果',list(options),format_func=lambda n:n+' · 同批开启/关闭',key=key+'_evidence_pair')
+    on,off=options[chosen];effect=results.evidence_effect(on,off)
+    h={}
+    try:
+        h=v7.load_json(on['folder']/'metrics.json').get('v8_report',{}).get('human_evidence_knowledge',{})
+        if h:
+            st.caption(f"开启组知识来源：七类规则 · 安全标注 {h.get('source_count',0)} 张 · 标注驱动的优先维度 {', '.join(h.get('focused_dimensions',[])) or '无'}")
+            if not h.get('focused_dimensions'):st.caption('此批次开启组实际只使用七类规则，不能将差异归因于额外的标注统计优先级。')
+    except (OSError,ValueError,KeyError,TypeError):pass
+    rows=[]
+    pp=lambda x:'—' if x is None else f'{100*x:+.2f}'
+    for k,label in results.EFFECT_METRICS:
+        data=effect['metrics'][k]
+        rows.append({'指标':label,'人工证据关闭':pct(data['off']),'人工证据开启':pct(data['on']),'变化（百分点）':pp(data['delta'])})
+    st.dataframe(rows,hide_index=True,use_container_width=True)
+    pair=effect['paired'];lo,hi=pair['paper_cluster_bootstrap_ci95']
+    delta=effect['metrics']['accuracy']['delta']
+    direction='提高' if delta>0 else '下降' if delta<0 else '持平'
+    st.write(f"开启人工证据后，Accuracy {direction} {abs(delta)*100:.2f} 个百分点；修正 {pair['fixed']} 张、新增误判 {pair['regressed']} 张，共 {effect['changed_predictions']} 张预测改变。")
+    st.caption(f"同批共同有效样本 {effect['n']} 张 · 按论文/来源分组 bootstrap 95% CI [{lo*100:+.2f}, {hi*100:+.2f}] pp · 图像级 McNemar p={pair['mcnemar_exact_image_level_p']:.4g}（探索性）")
+    st.caption('Human FPR 下降代表更少的人类图误报。分组区间条件于本批预测，不代表独立测试或模型随机性；开发集不得当作独立测试结论。')
+    st.dataframe([{'真实类别':name,'关闭错误→开启正确':d['fixed'],'关闭正确→开启错误':d['regressed']} for name,d in effect['per_class'].items()],hide_index=True,use_container_width=True)
+    labels={'api_calls':'逻辑 API 次数','optional_tool_calls':'补充工具次数','prompt_tokens':'Prompt tokens','completion_tokens':'Completion tokens','review_calls':'反思调用次数','review_rate':'反思触发率'}
+    cost=[]
+    for k,d in effect['cost'].items():
+        cost.append({'项目':labels[k],'关闭':pct(d['off']) if k=='review_rate' else d['off'],'开启':pct(d['on']) if k=='review_rate' else d['on'],'变化':pp(d['delta'])+' pp' if k=='review_rate' else d['delta']})
+    with st.expander('人工证据带来的调用与工具成本'):
+        st.dataframe(cost,hide_index=True,use_container_width=True)
+        st.caption('逻辑路径开销；实际嵌套训练候选的并集采集可能产生额外调用。')
+    export={'off_run':effect['off_run'],'on_run':effect['on_run'],'stage':effect['stage'],'n':effect['n'],
+            'fixed':pair['fixed'],'regressed':pair['regressed'],'changed':effect['changed_predictions'],
+            'mcnemar_p':pair['mcnemar_exact_image_level_p'],'cluster_ci_low_pp':100*lo,'cluster_ci_high_pp':100*hi,
+            'knowledge_mode':h.get('mode'),'safe_annotation_count':h.get('source_count'),
+            'focused_dimensions':','.join(h.get('focused_dimensions',[])),
+            **{k:on['config'].get(k) for k in ('provider','model','input_mode','sample_set_id','prompt_hash','v8_bundle_sha256','human_evidence_profile_sha256','v8_baseline_run')}}
+    for k,d in effect['metrics'].items():
+        for j,v in d.items():export[k+'_'+j+('_pp' if j=='delta' else '')]=100*v if j=='delta' and v is not None else v
+    for k,d in effect['cost'].items():
+        for j,v in d.items():export[k+'_'+j]=v
+    for name,d in effect['per_class'].items():
+        for j,v in d.items():export[name+'_'+j]=v
+    st.download_button('下载人工证据专项对比 CSV',pd.DataFrame([export]).to_csv(index=False).encode('utf-8-sig'),'human_evidence_effect.csv','text/csv',key=key+'_effect_csv')
+
 def agent(ablation=False):
     key='simple_ablation' if ablation else 'simple_agent'
-    st.header('V8.1 消融实验' if ablation else 'Agent 实验（V8.1）')
+    st.header('消融实验' if ablation else 'Agent 实验')
     samples=get_samples()
     if not samples:return
     # Restore completed stage-only runs once per session, without model calls.
@@ -175,16 +236,30 @@ def agent(ablation=False):
         st.warning('部分历史结果无法离线恢复，请保留原缓存与依赖版本。')
         with st.expander('恢复失败详情'):st.write(warnings)
     st.subheader('参数配置')
-    variants=tuple(v8.ABLATIONS) if ablation else ('full',)
-    if ablation:st.caption('同一批运行：原始 Baseline、基础证据融合、固定工具、无规划、无冲突门控、无反思、V8.1 Full Agent。')
-    st.caption('固定 V8.1：证据冲突门控、独立反思、嵌套分组评估；历史 V8 结果仍可查看。复核候选可能增多，API 成本可能高于 V8。')
-    provider,mode,reuse,name,ready=config(samples,key,'v81abl' if ablation else 'v81',variants)
+    version=st.selectbox('Agent 架构版本',('v82','v81'),format_func=lambda v:'V8.2（人工证据可配置）' if v=='v82' else 'V8.1（原版）',key=key+'_version')
+    human_enabled=version=='v82'
+    experiment_kind='single'
+    if not ablation:
+        if version=='v82':
+            human_enabled=st.checkbox('启用人工证据引导（V1–V7）',value=True,key=key+'_human_enabled')
+            st.caption('关闭后仍运行 V8.2 的图像规划、工具、门控、复核和融合，不读取本地人工标注；不是 V8.1。')
+        else:st.caption('原版 V8.1 规划、门控、独立反思与融合，不使用人工证据模块。')
+    elif version=='v82':
+        choices={'evidence_pair':'人工证据专项对照（开启 vs 关闭）','all':'V8.2 完整消融','focus':'专项对照 + 标注优先级消融（可选）'}
+        experiment_kind=st.selectbox('消融方案',list(choices),format_func=choices.get,key=key+'_v82_ablation_type')
+        st.caption('同一批使用相同冻结图片、模型、原始 Baseline、工具预算、门控与融合；专项对照无需重复运行其他消融。')
+        if experiment_kind=='focus':st.caption('仅在安全标注产生额外优先检查维度时可运行“仅七类规则”对照。')
+    else:
+        experiment_kind='all';st.caption('运行原版 V8.1 完整消融，保留 V8.1 原协议。')
+    spec=execution.agent_run_spec(version,experiment_kind,human_enabled)
+    variants=spec.variants
+    provider,mode,reuse,name,ready=config(samples,key,spec.id_kind,variants)
     if st.button('批量消融 / 继续运行' if ablation else '开始 / 继续运行',type='primary',key=key+'_start',disabled=not ready):
         progress,notify=progress_ui()
         try:
-            out=execution.run_agent_v81(samples,provider,mode,variants,name,reuse,progress,notify)
-            if 'full' in out:
-                rows,metrics,folder=out['full']
+            out=execution.run_configured_agent(samples,provider,mode,spec,name,reuse,progress,notify)
+            if spec.preferred_variant in out:
+                rows,metrics,folder=out[spec.preferred_variant]
                 if len(rows)==160:
                     st.session_state[key+'_preferred']=folder.name
                     st.session_state.pop(key+'_result',None)
@@ -195,17 +270,18 @@ def agent(ablation=False):
                     if ex.get('failures'):st.dataframe(ex['failures'],use_container_width=True)
         except Exception as exc:st.error('运行中断：'+str(exc))
     entries=results.catalog()
-    full=[e for e in entries if e['config'].get('method')=='multi_agent' and e['config'].get('ablation')=='full']
+    full=[e for e in entries if results.agent_setting(e['config']) is not None]
     if ablation:
-        groups={e['config']['v8_stage_run_id'] for e in entries if e['config'].get('method')=='multi_agent' and e['config'].get('ablation') in ('no_planning','no_conflict_gate','no_reflection','fixed_tools')}
-        full=[e for e in full if e['config']['v8_stage_run_id'] in groups]
+        groups={e['config']['v8_stage_run_id'] for e in entries if e['config'].get('method')=='multi_agent' and e['config'].get('ablation') in ('no_planning','no_conflict_gate','no_reflection','fixed_tools','no_human_evidence','no_annotation_focus')}
+        full=[e for e in full if e['config'].get('ablation')=='full' and e['config']['v8_stage_run_id'] in groups]
     st.subheader('实验结果')
+    st.caption('结果列表同时保留 V8.1、V8.2 开启/关闭及历史 V8；与当前运行参数独立。')
     entry=pick(full,key+'_result',st.session_state.get(key+'_preferred'))
     if not entry:return
     if ablation:
         stage=entry['config']['v8_stage_run_id']
         subset=[e for e in entries if e['config'].get('v8_stage_run_id')==stage]
-        order={'baseline':0,**{k:i+1 for i,k in enumerate(v8.ABLATIONS)}}
+        order={'baseline':0,**{k:i+1 for i,k in enumerate(v8.ALL_ABLATIONS)}}
         subset=sorted(subset,key=lambda e:order.get(e['config'].get('ablation','baseline'),99))
         table(subset,'ablation_summary')
         behavior=[]
@@ -226,6 +302,34 @@ def agent(ablation=False):
             st.caption('逻辑 API 次数是各组持有的预测路径成本，实际采集还包含嵌套训练折候选证据；不按准确率修改结果。')
             st.download_button('下载 Agent 行为与配对 CSV',pd.DataFrame(behavior).to_csv(index=False).encode('utf-8-sig'),'agent_behavior.csv','text/csv',key=key+'_behavior')
 
+    try:
+        m=v7.load_json(entry['folder']/'metrics.json')
+        human=m.get('v8_report',{}).get('human_evidence_knowledge')
+        setting=results.agent_setting(entry['config'])
+        if setting=='v82_off':
+            st.caption('人工证据：关闭（非 V8.1），此预测路径不使用人工规则或标注统计。')
+        elif human and setting in ('v82_on','v82_rubric'):
+            mode='仅七类证据检查规则（不使用统计优先级）' if setting=='v82_rubric' else '安全隔离的标注知识' if human['mode']=='isolated_annotation_profile' else '仅七类证据检查规则'
+            focus=[] if setting=='v82_rubric' else human['focused_dimensions']
+            st.caption(f"人工证据知识：{mode} · Profile 可用独立来源 {human['source_count']} 张 · 本组优先检查 {', '.join(focus) or '无'}")
+            with st.expander('人工证据来源审计与七类检查覆盖率'):
+                st.write(human['audit'])
+                from .human_evidence_knowledge import RUBRIC
+                checks=m.get('cost',{}).get('human_evidence_checks',{})
+                if checks:
+                    st.dataframe([{'阶段':phase,'维度':k,'名称':RUBRIC[k]['name'],**{status:counts.get(status,0) for status in ('present','absent','uncertain','not_assessed')}} for phase,ds in checks.items() for k,counts in ds.items()],hide_index=True,use_container_width=True)
+                st.caption('模型检查记录是预测证据，不是人工真值；未检查不计作无异常。')
+                if st.button('核对人工双方共同记录的异常（仅事后分析）',key=key+'_human_audit_'+entry['name']):
+                    from .human_evidence_knowledge import posthoc_positive_audit
+                    audit=posthoc_positive_audit(entry['rows'].values())
+                    st.session_state[key+'_human_audit_result_'+entry['name']]=audit
+                audit=st.session_state.get(key+'_human_audit_result_'+entry['name'])
+                if audit:
+                    st.caption(f"共同标注且预测有效的图片：{audit['matched_joint_images']} 张。只核对双方确认的异常；未标注维度不是负例。")
+                    st.dataframe(audit['rows'],hide_index=True,use_container_width=True)
+                    st.download_button('下载人工证据对照 CSV',pd.DataFrame(audit['rows']).to_csv(index=False).encode('utf-8-sig'),'human_evidence_audit.csv','text/csv',key=key+'_human_csv_'+entry['name'])
+
+    except (OSError,ValueError,TypeError,KeyError):pass
     show_result(entry,key)
     if not ablation:
         try:
@@ -234,4 +338,5 @@ def agent(ablation=False):
         except (OSError,ValueError,TypeError):pass
     st.subheader('与 Baseline 对比')
     compare(entry,entries,key+'_compare_'+entry['name'])
+    agent_effect(entry,entries,key+'_effect_'+entry['name'],ablation)
     detail(entry,key+'_'+entry['name'])

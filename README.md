@@ -1,4 +1,4 @@
-> 最新默认 Agent 已升级为 V8.1。请先阅读 [V8.1 操作与方法指南](V81_AGENT_GUIDE.md)。历史 V8 代码和结果保留；下方旧说明供追溯。
+> 最新检测工作台支持 V8.1 原版、V8.2 人工证据开启/关闭，并保留历史结果。请先阅读 [配置与论文专项对比指南](CONFIGURABLE_HUMAN_EVIDENCE_GUIDE.md) 和 [V8.2 方法指南](V82_HUMAN_EVIDENCE_GUIDE.md)。
 
 > 当前默认检测工作台已简化为 Baseline 实验、V8 Agent 实验、消融实验。运行及历史结果迁移请以 [简化实验工作台指南](SIMPLE_EXPERIMENT_GUIDE.md) 为准；以下旧版说明供研究追溯。
 

@@ -3,7 +3,7 @@ import json,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
 from detection import fixed_cohort as cohort, sample_manager as sm, simple_results as catalog, simple_execution as execution, v7
-from detection import v8_agent_experiment as v8, v81_agent_experiment as v81
+from detection import v8_agent_experiment as v8, v81_agent_experiment as v81, v82_agent_experiment as v82
 from detection.benchmark import write_jsonl
 
 class SimpleTests(unittest.TestCase):
@@ -56,6 +56,10 @@ class SimpleTests(unittest.TestCase):
             execution.run_agent(self.samples,'gpt','image_only',('full',),'new',True)
             self.assertEqual(runner.call_args.kwargs['schema'],v7.NATIVE)
             self.assertEqual(runner.call_args.args[2],('full',))
+    def test_v82_new_default_backend(self):
+        with patch.object(execution,'latest_source',return_value=None),patch.object(v82,'run_many',return_value={'full':()}) as run:
+            execution.run_agent_v82(self.samples,'gpt','image_only',('full',),'new82',True)
+            self.assertEqual(run.call_count,1)
     def test_v81_new_default_backend(self):
         with patch.object(execution,'latest_source',return_value=None),patch.object(v81,'run_many',return_value={'full':()}) as run:
             execution.run_agent_v81(self.samples,'gpt','image_only',('full',),'new81',True)
@@ -73,6 +77,45 @@ class SimpleTests(unittest.TestCase):
         entries={e['name']:e for e in catalog.catalog()}
         self.assertIn('V8.1',catalog.title(entries['new81']['config']))
         self.assertEqual(catalog.title(entries['old8']['config']),'V8 Full Agent')
+    def test_configured_run_routes_and_distinct_ids(self):
+        v81spec=execution.agent_run_spec('v81','single',False)
+        on=execution.agent_run_spec('v82','single',True)
+        off=execution.agent_run_spec('v82','single',False)
+        pair=execution.agent_run_spec('v82','evidence_pair')
+        focus=execution.agent_run_spec('v82','focus')
+        self.assertEqual(v81spec.variants,('full',));self.assertEqual(on.variants,('full',))
+        self.assertEqual(off.variants,('no_human_evidence',));self.assertEqual(off.preferred_variant,'no_human_evidence')
+        self.assertEqual(set(pair.variants),{'full','no_human_evidence'})
+        self.assertIn('no_annotation_focus',focus.variants)
+        ids=[execution.default_id(s.id_kind,self.samples,'gpt','image_only',s.variants) for s in (v81spec,on,off,pair,focus)]
+        self.assertEqual(len(set(ids)),5)
+        with patch.object(execution,'run_agent_v81',return_value={}) as old,patch.object(execution,'run_agent_v82',return_value={}) as new:
+            execution.run_configured_agent(self.samples,'gpt','image_only',v81spec,'agent81',True)
+            execution.run_configured_agent(self.samples,'gpt','image_only',off,'agent82off',True)
+            old.assert_called_once();new.assert_called_once()
+            self.assertEqual(new.call_args.args[3],('no_human_evidence',))
+    def test_version_switch_cannot_reuse_another_versions_id(self):
+        stage=self.root/v81.STAGE_DIR/'same';stage.mkdir(parents=True)
+        (stage/'run_config.json').write_text('{}')
+        spec=execution.agent_run_spec('v82','single',False)
+        with patch.object(execution,'run_agent_v82') as paid:
+            with self.assertRaisesRegex(ValueError,'实验 ID 已属于'):
+                execution.run_configured_agent(self.samples,'gpt','image_only',spec,'same',True)
+            paid.assert_not_called()
+    def test_v82_off_visible_with_historical_versions(self):
+        for name,version,variant in [('old81',v81.AGENT_VERSION,'full'),('new_on',v82.AGENT_VERSION,'full'),('new_off',v82.AGENT_VERSION,'no_human_evidence')]:
+            self.save(name,self.samples,'multi_agent',ablation=variant)
+            folder=self.root/'runs'/name
+            cfg=json.loads((folder/'config.json').read_text());cfg['prompt_version']=version
+            (folder/'config.json').write_text(json.dumps(cfg))
+            rows=[json.loads(x) for x in (folder/'predictions.jsonl').read_text().splitlines()]
+            for r in rows:r['prompt_version']=version
+            write_jsonl(folder/'predictions.jsonl',rows)
+        entries=catalog.catalog()
+        self.assertEqual({catalog.agent_setting(e['config']) for e in entries},{'v81','v82_on','v82_off'})
+        selected=next(e for e in entries if e['name']=='old81')
+        self.assertEqual(len(catalog.version_overview(entries,selected)),3)
+        self.assertEqual(catalog.human_evidence_pairs(entries,selected),[])
     def test_completed_uses_offline_recovery(self):
         stage=self.root/'v8_agent_runs'/'done';stage.mkdir(parents=True)
         (stage/'run_config.json').write_text(json.dumps({'baseline':{'provider':'gpt','input_mode':'image_only','sample_set_id':self.samples[0]['sample_set_id']},'variants':['v7','full'],'runner':v8.RUNNER_VERSION}))

@@ -23,7 +23,7 @@ def _folder(name,variant):
 def run_many(samples,provider,variants,run_name,progress=None,notify=None,schema=v7.NATIVE,
              frozen_model_path=None,baseline_path=None,input_mode='image_only',cached_only=False):
     _safe_name(run_name);stage=OUT/STAGE_DIR/run_name
-    if (OUT/'v8_agent_runs'/run_name/'run_config.json').is_file():raise ValueError('此 ID 属于历史 V8，请使用新 V8.1 ID')
+    if any((OUT/d/run_name/'run_config.json').is_file() for d in ('v8_agent_runs','v82_agent_runs')):raise ValueError('此 ID 属于其他 Agent 版本，请使用新 V8.1 ID')
     saved=v7.load_json(stage/'run_config.json') if cached_only else None
     requested=set(variants)
     if not requested or not requested<=set(ABLATIONS):raise ValueError('未知 V8.1 消融配置')

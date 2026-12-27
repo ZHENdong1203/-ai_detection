@@ -1,0 +1,23 @@
+Configurable V8.1 / V8.2 human-evidence module — offline regression
+41 tests passed in the final targeted suite:
+  test_configurable_agent_ui, test_simple_experiments, test_v81_agent,
+  test_v82_agent, test_agent_run_catalog, test_baseline_result_ui,
+  test_annotation_evidence_stats.
+Coverage includes version selection, V8.2 on/off routing, prior default IDs,
+cross-version ID guard, history discovery, real grouped fitting with mock
+VLM calls, annotation-disabled branch not reading local annotations, paid
+call-free recovery, same-batch paired metrics and rejection of mismatched
+bundle/fold/anchor/incomplete results, and existing Baseline view regression.
+Both V8.1 and V8.2 RUNNER_VERSION / PROMPT_HASH match the previous delivered
+archive byte-for-byte as strings:
+  v81_agent_runner_v1
+  55c3847e1bea7eab1457bf7e4d279ebb56db7730ae5cfca81297fa2c26806052
+  v82_agent_runner_v1
+  8420ba7dd0e1a9bc7597d5c609084c5caba097647e994c8b3f6b598edc885249
+Python compilation passed. UI tests use a Streamlit call recorder, not a
+live browser. Actual 160 images/250 annotations, provider API keys and live
+Streamlit are not available here; no real model inference or accuracy gain
+claimed. Prior full-suite dependency limitations remain (requests/openai
+missing in this environment); no unrelated dependencies or Baseline code
+were changed. Previous ZIP's frozen 160 manifest and all original source
+files are preserved.

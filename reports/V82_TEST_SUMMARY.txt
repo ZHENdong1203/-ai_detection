@@ -1,0 +1,6 @@
+V8.2 Human-Evidence-Guided Visual Agent: offline verification
+- Final V8.2 focused suite: 8 tests passed (real numerical grouped fitting, mock API, synthetic local images, four source overlap checks, profile/frozen model audit, optional focus-only control, prompt allowlist, per-category checks, offline recovery, post-hoc positive-only audit).
+- Combined targeted suite (V8.2, V8.1, simple execution, run discovery, annotation stats): 27 tests passed before the final source-bridge hardening; final V8.2 focused suite rerun afterwards.
+- Full unittest discovery: 85 tests attempted, 82 passed, 3 dependency import errors: legacy test_evaluation and test_frozen_text require requests; legacy test_agent_and_parallel_ablation_use_exact_manifest requires openai. Dependency packages were absent in the execution environment; requirements.txt unchanged. Full suite not claimed to pass.
+- Syntax compile checks on detection modules succeeded.
+- Uploaded ZIP contained source code, prior reports and the original frozen 160 manifest, not the actual image dataset or annotation JSONL. No live GPT/Qwen requests, no live Streamlit UI session, no measured accuracy gain. Use the existing local data/configuration and run the paper experiments.
